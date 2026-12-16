@@ -1,11 +1,11 @@
 {
- "versao": "2.7.0",
+ "versao": "2.8.0",
  "data": "2026-12-16",
- "notas": "Visual novo no estilo aplicativo: cabeçalho azul com o Congresso, perfis com partido e estado, Resumo da Atuação, gráfico de Atividade Legislativa, Projetos Recentes e Notícias em Alta, e barra de navegação embaixo (Início, Notícias, Pesquisar, Relatórios e Configurações). Tudo o que já existia continua.",
+ "notas": "Tema claro, escuro ou automático (botões no alto da tela e em Configurações). Fotos dos deputados em moldura redonda e na maior resolução oficial da Câmara. Atualização mais rápida: o programa procura versão nova a cada 5 minutos, instala sozinho, tenta de novo se algo falhar e a tela aberta se recarrega com a versão nova.",
  "url": "https://raw.githubusercontent.com/TheFerri09/Monitor-de-mandato/main/versoes/Termometro-Windows.exe",
- "sha256": "0687279a399500c2a3fb156cb0a41452dfbf212b0edda857c303a26b459527fd",
+ "sha256": "d859c1ee69f224a664097370a021dc69bc7c0eef2bad43a77dd82731a7d0fee9",
  "mac": {
   "url": "https://raw.githubusercontent.com/TheFerri09/Monitor-de-mandato/main/versoes/Termometro-Mac.zip",
-  "sha256": "3e9a62ac6000e770fe135d927408355e371b5688d18f9352c0cd793c3033057d"
+  "sha256": "5f913336e6c35c01227844923744ddf6a103c2994aabc257ddc59b2784dc902c"
  }
 }

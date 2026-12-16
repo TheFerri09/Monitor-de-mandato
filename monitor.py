@@ -38,7 +38,7 @@ from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSAO = "2.7.0"
+VERSAO = "2.8.0"
 REPO_ATUALIZACAO = "TheFerri09/Monitor-de-mandato"  # repositório no GitHub onde ficam as versões novas
 BASE = os.path.dirname(os.path.abspath(__file__))
 CONFIG = os.environ.get("MONITOR_CONFIG", os.path.join(BASE, "config.json"))
@@ -1201,11 +1201,19 @@ def pode_instalar():
     return False
 
 
+MINUTOS_ATUALIZACAO = 5  # de quanto em quanto tempo procura versão nova no GitHub
+TRAVA_ATU = threading.Lock()
+
+
+def arquivo_versao():
+    return os.path.join(DADOS, "versao.json")  # estado da atualização, separado do estado.json (o ciclo não sobrescreve)
+
+
 def procurar_atualizacao(estado, forcar=False):
     """Lê o atualizacao.json publicado no repositório (versão, notas, link do instalador e SHA-256)."""
     if not re.match(r"^[\w.-]+/[\w.-]+$", REPO_ATUALIZACAO):
         return None
-    if not forcar and estado.get("atualizacao_em", "") > (datetime.now() - timedelta(hours=6)).isoformat():
+    if not forcar and estado.get("atualizacao_em", "") > (datetime.now() - timedelta(minutes=MINUTOS_ATUALIZACAO - 1)).isoformat():
         return estado.get("atualizacao")
     estado["atualizacao_em"] = agora_iso()
     url = "https://raw.githubusercontent.com/%s/main/atualizacao.json?t=%d" % (REPO_ATUALIZACAO, time.time())
@@ -1243,21 +1251,53 @@ def instalar_atualizacao(info):
         subprocess.Popen(["/bin/bash", script], env=dict(os.environ, SILENCIOSO="1", DESTINO=BASE),
                          start_new_session=True, close_fds=True,
                          stdout=open(os.path.join(DADOS, "atualizacao.log"), "ab"), stderr=subprocess.STDOUT)
+        sair_para_atualizar()
         return
     exe = os.path.join(pasta, "Instalar-%s.exe" % info["versao"])
     with open(exe, "wb") as f:
         f.write(dados)
     flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
     subprocess.Popen([exe, "/S", "/D=" + BASE], creationflags=flags, close_fds=True)  # /D precisa ser o último
+    sair_para_atualizar()
 
 
-def verificar_atualizacao(cfg, estado):
-    info = procurar_atualizacao(estado)
-    if info and cfg.get("atualizacao", {}).get("automatica", True) and pode_instalar():
-        if estado.get("atualizacao_tentada") == info["versao"]:
-            return  # já tentou esta versão: não fica tentando em loop
-        instalar_atualizacao(info)  # se o download falhar ou não conferir, tenta de novo na próxima vez
-        estado["atualizacao_tentada"] = info["versao"]
+def sair_para_atualizar():
+    """Fecha este monitor logo depois de chamar o instalador, para liberar os arquivos.
+    O instalador liga a versão nova no fim (e o Windows/Mac religam no próximo login, se algo der errado)."""
+    log("Fechando para a atualização terminar.")
+    threading.Timer(2.0, lambda: os._exit(0)).start()
+
+
+def verificar_atualizacao(forcar=False, instalar=None):
+    """Procura versão nova e, se a atualização automática estiver ligada, instala na hora.
+    Se uma instalação não pegar (o programa continua na versão antiga), tenta de novo depois de 30 min, até 6 vezes."""
+    with TRAVA_ATU:
+        ev = ler_json(arquivo_versao(), {})
+        info = procurar_atualizacao(ev, forcar=forcar)
+        gravar_json(arquivo_versao(), ev)
+        if not info or not pode_instalar():
+            return info
+        if instalar is None:
+            instalar = carregar_config().get("atualizacao", {}).get("automatica", True)
+        if not instalar:
+            return info
+        t = ev.setdefault("tentativas", {}).get(info["versao"], {"n": 0, "em": ""})
+        if not forcar and (t["n"] >= 6 or t["em"] > (datetime.now() - timedelta(minutes=30)).isoformat()):
+            return info
+        ev["tentativas"][info["versao"]] = {"n": t["n"] + 1, "em": agora_iso()}
+        gravar_json(arquivo_versao(), ev)
+    instalar_atualizacao(info)  # se o download falhar ou não conferir, tenta de novo na próxima vez
+    return info
+
+
+def laco_atualizacao():
+    time.sleep(20)  # deixa o painel subir primeiro
+    while True:
+        try:
+            verificar_atualizacao()
+        except Exception as e:
+            log("ERRO ao procurar atualização: %s" % e)
+        time.sleep(60 * MINUTOS_ATUALIZACAO)
 
 
 # --------------------------------------------------------------------- Ciclo
@@ -1269,7 +1309,7 @@ def ciclo():
         cfg = carregar_config()
         with TRAVA:
             estado = ler_json(ESTADO, {})
-        for passo in (verificar_projetos, verificar_agenda, verificar_mandato, verificar_noticias, verificar_atualizacao):
+        for passo in (verificar_projetos, verificar_agenda, verificar_mandato, verificar_noticias):
             try:
                 passo(cfg, estado)
             except Exception as e:
@@ -1321,6 +1361,11 @@ def desempenho(estado):
     return saida
 
 
+def atualizacao_pendente():
+    a = ler_json(arquivo_versao(), {}).get("atualizacao")
+    return a if versao_tupla((a or {}).get("versao")) > versao_tupla(VERSAO) else None
+
+
 def dados_painel():
     cfg = carregar_config()
     with TRAVA:
@@ -1333,7 +1378,7 @@ def dados_painel():
                            "partido": d.get("partido", ""), "uf": d.get("uf", "")} for d in cfg["deputados"]],
             "projetos": projetos, "ranking": e.get("ranking", []), "notificacoes": e.get("notificacoes", [])[:150],
             "agenda": e.get("agenda", []), "votos": e.get("votos", [])[:120], "discursos": e.get("discursos", [])[:40],
-            "participacao": participacao(e, [d["nome"] for d in cfg["deputados"]]), "desempenho": desempenho(e), "atualizacao": e.get("atualizacao") if versao_tupla((e.get("atualizacao") or {}).get("versao")) > versao_tupla(VERSAO) else None, "auto_atualizar": pode_instalar(), "marcas": e.get("marcas", {}), "alertas": cfg.get("alertas", PADRAO["alertas"]),
+            "participacao": participacao(e, [d["nome"] for d in cfg["deputados"]]), "desempenho": desempenho(e), "atualizacao": atualizacao_pendente(), "auto_atualizar": pode_instalar(), "marcas": e.get("marcas", {}), "alertas": cfg.get("alertas", PADRAO["alertas"]),
             "atualizado_em": e.get("atualizado_em", ""), "noticias_em": e.get("noticias_em", ""),
             "rodando": RODANDO.is_set(), "intervalo_minutos": cfg.get("intervalo_minutos", 30), "versao": VERSAO}
 
@@ -1352,7 +1397,7 @@ def foto(n):
     if not 0 <= n < len(cfg["deputados"]):
         return None
     os.makedirs(FOTOS, exist_ok=True)
-    for nome in ("escolhida_%d" % n, "oficial_%d" % n):
+    for nome in ("escolhida_%d" % n, "oficial2_%d" % n):
         c = os.path.join(FOTOS, nome)
         if os.path.exists(c):
             with open(c, "rb") as f:
@@ -1360,14 +1405,19 @@ def foto(n):
     dep = cfg["deputados"][n]
     if not dep.get("id"):
         return None
-    try:
-        dados = http_get("https://www.camara.leg.br/internet/deputado/bandep/%s.jpg" % dep["id"])
-        if tipo_img(dados):
-            with open(os.path.join(FOTOS, "oficial_%d" % n), "wb") as f:
-                f.write(dados)
-            return dados
-    except Exception as e:
-        log("Foto de %s indisponível: %s" % (dep["nome"], e))
+    melhor = b""
+    for url in ("https://www.camara.leg.br/internet/deputado/bandep/pagina_do_deputado/%s.jpg",  # foto grande
+                "https://www.camara.leg.br/internet/deputado/bandep/%s.jpg"):                     # foto pequena
+        try:
+            dados = http_get(url % dep["id"])
+            if tipo_img(dados) and len(dados) > len(melhor):
+                melhor = dados
+        except Exception as e:
+            log("Foto de %s indisponível em %s: %s" % (dep["nome"], url.split("/")[-2], e))
+    if melhor:
+        with open(os.path.join(FOTOS, "oficial2_%d" % n), "wb") as f:
+            f.write(melhor)
+        return melhor
     return None
 
 
@@ -1430,12 +1480,7 @@ class Painel(BaseHTTPRequestHandler):
                 return self._env(json.dumps({"ok": False, "erro": str(e)}, ensure_ascii=False).encode(), status=400)
         if self.path in ("/api/procurar-atualizacao", "/api/instalar-atualizacao"):
             try:
-                with TRAVA:
-                    e = ler_json(ESTADO, {})
-                    info = procurar_atualizacao(e, forcar=True)
-                    gravar_json(ESTADO, e)
-                if info and self.path.endswith("instalar-atualizacao"):
-                    instalar_atualizacao(info)
+                info = verificar_atualizacao(forcar=True, instalar=self.path.endswith("instalar-atualizacao"))
                 return self._env(json.dumps({"ok": True, "atualizacao": info, "versao": VERSAO}, ensure_ascii=False).encode())
             except Exception as ex:
                 return self._env(json.dumps({"ok": False, "erro": str(ex)}, ensure_ascii=False).encode(), status=500)
@@ -1496,7 +1541,8 @@ def painel(abrir=True):
             ciclo()
             time.sleep(60 * int(carregar_config().get("intervalo_minutos", 30)))
     threading.Thread(target=laco, daemon=True).start()
-    log("Painel no ar em %s" % url)
+    threading.Thread(target=laco_atualizacao, daemon=True).start()
+    log("Painel no ar em %s (versão %s)" % (url, VERSAO))
     if abrir:
         threading.Timer(1.0, lambda: webbrowser.open(url)).start()
     try:

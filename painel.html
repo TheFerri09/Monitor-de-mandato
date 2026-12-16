@@ -434,7 +434,23 @@ body{background:var(--bg);padding-bottom:110px}
 .acts .pri,.df .pri{background:var(--navy);border-color:var(--navy);color:#fff}
 .demo{margin-top:0}
 .upd{margin-top:0}
+.hbtns{display:flex;gap:10px;align-items:center}
+.thm{display:inline-flex;gap:2px;padding:4px;border-radius:16px;background:#0b2a6fcc;border:1px solid #ffffff2e;backdrop-filter:blur(6px)}
+.thm button{width:38px;height:38px;min-height:38px;padding:0;border:0;border-radius:12px;background:none;box-shadow:none;color:#c9d6f5;display:grid;place-items:center}
+.thm button svg{width:20px;height:20px}
+.thm button[aria-pressed=true]{background:#fff;color:#0b2a6f}
+.temaopc{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.temaopc button{min-height:36px;padding:0 14px;font-size:13.5px;border-radius:999px}
+.temaopc button[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+/* retrato do perfil: foto oficial em moldura redonda, nítida mesmo sendo pequena */
+.pc .pf{display:grid;place-items:center}
+.pc .pf .ret{position:relative;width:clamp(150px,15vw,180px);aspect-ratio:1;border-radius:50%;background:linear-gradient(140deg,var(--c1),var(--c2));box-shadow:0 18px 40px -14px var(--c1)}
+.pc .pf .ret>span,.pc .pf .ret>img{position:absolute;inset:5px;width:calc(100% - 10px);height:calc(100% - 10px);border-radius:50%;border:4px solid var(--pn);box-sizing:border-box}
+.pc .pf .ret>span{display:grid;place-items:center;font-size:58px;font-weight:800;color:#fff;background:linear-gradient(140deg,var(--c1),var(--c2))}
+.pc .pf .ret>img{object-fit:cover;object-position:50% 20%;background:var(--pn)}
+@media(max-width:520px){.thm button{width:34px;height:34px;min-height:34px}.hbtns{gap:6px}}
 </style>
+<script>try{const t=localStorage.getItem("monitor-tema");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
 <header class="hero"><div class="glow"></div><svg class="sky" viewBox="0 0 560 220" aria-hidden="true">
@@ -456,7 +472,8 @@ body{background:var(--bg);padding-bottom:110px}
  <rect x="6" y="45" width="40" height="4" rx="1" fill="#fff"/><path d="M30 52c10-1 20-6 30-15-2 9-12 18-28 19z" fill="#facc15"/><path d="M26 54c12 0 24-5 34-17-4 12-16 20-34 20z" fill="#22c55e"/></svg><h1>Monitor de<br>Mandatos</h1></div>
     <p class="sub">Acompanhe a atuação do Baleia Rossi e da Marussa Boldrin no Congresso Nacional.</p>
     <div class="st"><span id="hello">Bom dia</span> · <span id="upd">Carregando…</span></div></div>
-   <button id="bellb" class="bellbtn" aria-label="Avisos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><b id="bellc" hidden>0</b></button>
+   <div class="hbtns"><div class="thm" id="thm" role="group" aria-label="Tema da tela"><button data-t="light" title="Claro" aria-label="Tema claro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button><button data-t="dark" title="Escuro" aria-label="Tema escuro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button><button data-t="auto" title="Automático (igual ao computador)" aria-label="Tema automático"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button></div>
+   <button id="bellb" class="bellbtn" aria-label="Avisos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><b id="bellc" hidden>0</b></button></div>
   </div>
  </div>
 </header>
@@ -540,6 +557,7 @@ body{background:var(--bg);padding-bottom:110px}
  <section class="view" data-view="ajustes" hidden>
   <div class="vtitle"><div><h2>Configurações</h2><p>Temas, projetos, alertas e atualizações.</p></div></div>
   <div class="acoes">
+   <div class="acao" style="cursor:default"><i style="background:linear-gradient(140deg,#0b2a6f,#475569)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></i><div><b>Aparência</b><span>Tema claro, escuro ou igual ao computador</span><div class="temaopc" id="temaopc"><button data-t="light">Claro</button><button data-t="dark">Escuro</button><button data-t="auto">Automático</button></div></div></div>
    <button class="acao" id="cfgb"><i style="background:linear-gradient(140deg,#1d5fe0,#3b82f6)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></i><div><b>Temas, projetos e alertas</b><span>Temas de cada um, apelidos, horário de silêncio, exportar e importar</span></div></button>
    <button class="acao" id="alerts"><i style="background:linear-gradient(140deg,#ef4444,#f97316)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></i><div><b>Ativar alertas</b><span>Notificação no canto da tela quando chegar aviso</span></div></button>
    <button class="acao" id="refresh"><i style="background:linear-gradient(140deg,#0ca678,#20c997)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg></i><div><b>Atualizar agora</b><span>Busca projetos, votações e notícias neste momento</span></div></button>
@@ -735,10 +753,10 @@ function perfis(){
   const n=d.nome,on=dep===n||dep==="Todos",f=fotoSrc(n),P=D.projetos.filter(p=>p.deputado===n),a=P.filter(p=>dias(p.mudou_em)<=7).length,av=D.notificacoes.filter(x=>x.deputado===n&&!x.lida).length;
   const uf=[d.partido,d.uf].filter(Boolean).join("-");
   return `<article class="pc ${dep===n?"sel":""}" style="${cv(n)}" data-d="${esc(n)}">
-   <div class="pf"><span class="ini">${esc(ini(n))}</span>${f?`<img class="ft" src="${esc(f)}" alt="Foto de ${esc(n)}">`:""}
+   <div class="pf"><div class="ret"><span>${esc(ini(n))}</span>${f?`<img class="ft" src="${esc(f)}" alt="Foto de ${esc(n)}">`:""}</div>
     <button class="cam" data-foto="${esc(n)}" aria-label="Trocar foto de ${esc(n)}" title="Trocar foto">${CAM}</button>${dep===n?`<span class="ok">${CHK}</span>`:""}</div>
    <div class="pb"><h3>${esc(n)}${VERIF}</h3><div class="role">${fem(n)?"Deputada Federal":"Deputado Federal"}${uf?" — "+esc(uf):""}</div>
-    <div class="chips"><span class="chip">${P.length} projeto${P.length===1?"":"s"}</span><span class="chip" ${a?'style="color:#c2410c;background:#fff1e6"':""}>${a} ${a===1?"andou":"andaram"} na semana</span>${av?`<span class="chip" style="color:#b91c1c;background:#fee2e2">${av} aviso${av===1?"":"s"} novo${av===1?"":"s"}</span>`:""}</div>
+    <div class="chips"><span class="chip">${P.length} projeto${P.length===1?"":"s"}</span><span class="chip" ${a?'style="color:light-dark(#c2410c,#fdba74);background:light-dark(#fff1e6,#3b2412)"':""}>${a} ${a===1?"andou":"andaram"} na semana</span>${av?`<span class="chip" style="color:light-dark(#b91c1c,#fca5a5);background:light-dark(#fee2e2,#3f1a1a)">${av} aviso${av===1?"":"s"} novo${av===1?"":"s"}</span>`:""}</div>
     <button class="act ${on?"on":"off"}" data-d="${esc(n)}">${on?EYE+"Monitorando":"+ Selecionar"}</button></div></article>`}).join("");
 }
 const MES=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
@@ -859,9 +877,14 @@ function prjs(){
   :`<p class="empty">${q?"Nada encontrado.":"Os projetos aparecem depois da primeira verificação."}</p>`;
  $("pmore").hidden=P.length<=lim;
 }
+const VERSAO_TELA="2.8.0";
+function tema(t){const r=document.documentElement;if(t==="light"||t==="dark")r.dataset.theme=t;else delete r.dataset.theme;
+ try{localStorage.setItem("monitor-tema",t)}catch(e){}
+ const at=r.dataset.theme||"auto";document.querySelectorAll("#thm button,#temaopc button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===at))}
 let versaoVista=null;
 function atualizacao(){
  $("ver").textContent=D.demo?"Exemplo":"Versão "+(D.versao||"");
+ if(!D.demo&&D.versao&&D.versao!==VERSAO_TELA){try{if(sessionStorage.getItem("monitor-recarga")!==D.versao){sessionStorage.setItem("monitor-recarga",D.versao);location.reload();return}}catch(e){}}
  if(!D.demo&&D.versao){if(versaoVista&&versaoVista!==D.versao)toast({tipo:"novo",titulo:"Programa atualizado",deputado:"Monitor",texto:"Agora na versão "+D.versao+"."});versaoVista=D.versao}
  const u=D.atualizacao;$("updbox").hidden=!u;if(!u)return;
  $("updbox").innerHTML=`<div><b>Versão ${esc(u.versao)} disponível</b><p>${esc(u.notas||"")}</p><p>${D.auto_atualizar?"Ela é instalada sozinha. Se preferir, instale agora; a tela volta em alguns segundos.":"A instalação automática funciona no programa instalado (Windows ou Mac)."}</p></div>${D.auto_atualizar?'<button class="pri" id="instb">Atualizar agora</button>':""}`;
@@ -1102,6 +1125,8 @@ $("updbox").addEventListener("click",async e=>{if(e.target.id!=="instb")return;e
  try{const r=await (await fetch("api/instalar-atualizacao",{method:"POST"})).json();if(!r.ok)throw new Error(r.erro);
   toast({tipo:"novo",titulo:"Atualizando",deputado:"Monitor",texto:"O programa vai reiniciar. A tela volta sozinha em alguns segundos."})}
  catch(x){e.target.disabled=false;e.target.textContent="Atualizar agora";toast({tipo:"andou",titulo:"Não foi possível atualizar",deputado:"Monitor",texto:x.message||""})}});$("cfgs").onclick=salvarCfg;$("cfgc").onclick=$("cfgx").onclick=()=>$("cfg").close();
+document.addEventListener("click",e=>{const b=e.target.closest("#thm button,#temaopc button");if(b)tema(b.dataset.t)});
+try{tema(localStorage.getItem("monitor-tema")||"auto")}catch(e){tema("auto")}
 carregar();setInterval(carregar,30000);
 setTimeout(()=>{if(!D||!D.demo)return;const p=D.projetos.find(x=>x.identificacao==="PEC 5555/2023");const t=loc(new Date());
  Object.assign(p,{tramitacao:"Aprovada em 1º turno",situacao:"Aguardando 2º turno",orgao:"PLEN",data:t,mudou_em:t});

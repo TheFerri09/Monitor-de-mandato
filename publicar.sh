@@ -5,9 +5,11 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 NOTAS="${1:?informe o arquivo com as novidades, ex.: ./publicar.sh notas.txt}"
+V=$(grep -oP '^VERSAO = "\K[^"]+' monitor.py)
+# a tela sabe a própria versão: quando o programa atualiza, ela se recarrega sozinha
+sed -i "s/const VERSAO_TELA=\"[^\"]*\"/const VERSAO_TELA=\"$V\"/" painel.html
 ./construir.sh
 ./construir-mac.sh
-V=$(grep -oP '^VERSAO = "\K[^"]+' monitor.py)
 REPO=$(grep -oP '^REPO_ATUALIZACAO = "\K[^"]+' monitor.py)
 mkdir -p versoes
 # nomes fixos: o link de download nunca muda (o programa confere o arquivo pelo sha256)
