@@ -2,7 +2,7 @@
 
 ## ⬇️ Baixar o programa
 
-Escolha o seu computador. Os links sempre baixam a versão mais nova. Versão atual: **2.6.0**
+Escolha o seu computador. Os links sempre baixam a versão mais nova. Versão atual: **2.7.0**
 
 | | Computador | Download | Como instalar |
 |---|---|---|---|

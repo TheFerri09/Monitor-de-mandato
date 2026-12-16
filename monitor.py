@@ -38,7 +38,7 @@ from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSAO = "2.6.0"
+VERSAO = "2.7.0"
 REPO_ATUALIZACAO = "TheFerri09/Monitor-de-mandato"  # repositório no GitHub onde ficam as versões novas
 BASE = os.path.dirname(os.path.abspath(__file__))
 CONFIG = os.environ.get("MONITOR_CONFIG", os.path.join(BASE, "config.json"))
@@ -435,6 +435,18 @@ def identificar(dep):
         log("%s identificado (id %s)" % (dep["nome"], dep["id"]))
 
 
+def completar_perfil(dep):
+    """Partido e estado (UF) atuais, para mostrar no perfil. Uma vez por semana."""
+    if not dep.get("id") or (dep.get("perfil_em", "") > (datetime.now() - timedelta(days=7)).isoformat()):
+        return
+    try:
+        st = (http_json("%s/deputados/%s" % (CAMARA_API, dep["id"])).get("dados") or {}).get("ultimoStatus") or {}
+        dep["partido"], dep["uf"] = st.get("siglaPartido") or dep.get("partido", ""), st.get("siglaUf") or dep.get("uf", "")
+        dep["perfil_em"] = agora_iso()
+    except Exception as e:
+        log("ERRO no perfil de %s: %s" % (dep["nome"], e))
+
+
 def resolver_linha(linha):
     """'PL 1234/2023 ; apelido ; palavra, palavra'  ou  'https://... ; apelido ; palavras'"""
     partes = [x.strip() for x in linha.split(";")]
@@ -591,6 +603,7 @@ def verificar_projetos(cfg, estado):
     buscas_hist = 0  # limita as consultas de histórico por verificação (o resto vem nas próximas)
     for dep in cfg["deputados"]:
         identificar(dep)
+        completar_perfil(dep)
         descobrir(cfg, estado, dep)
         andaram = 0
         for p in dep["projetos"]:
@@ -839,6 +852,9 @@ def juntar_config(cfg):
             if not velho:
                 continue
             dep["id"] = dep.get("id") or velho.get("id")
+            for c in ("partido", "uf", "perfil_em"):
+                if velho.get(c):
+                    dep[c] = velho[c]
             chave_de = lambda p: ("c", p.get("id")) if p.get("tipo") == "camara" else ("u", p.get("url"))
             existentes = {chave_de(p): p for p in dep["projetos"]}
             for p in velho["projetos"]:
@@ -1313,7 +1329,8 @@ def dados_painel():
     for p in projetos:
         p.pop("texto", None)
         p.pop("assinatura", None)
-    return {"deputados": [{"nome": d["nome"], "temas": d.get("temas", []), "encontrado": bool(d.get("id"))} for d in cfg["deputados"]],
+    return {"deputados": [{"nome": d["nome"], "temas": d.get("temas", []), "encontrado": bool(d.get("id")),
+                           "partido": d.get("partido", ""), "uf": d.get("uf", "")} for d in cfg["deputados"]],
             "projetos": projetos, "ranking": e.get("ranking", []), "notificacoes": e.get("notificacoes", [])[:150],
             "agenda": e.get("agenda", []), "votos": e.get("votos", [])[:120], "discursos": e.get("discursos", [])[:40],
             "participacao": participacao(e, [d["nome"] for d in cfg["deputados"]]), "desempenho": desempenho(e), "atualizacao": e.get("atualizacao") if versao_tupla((e.get("atualizacao") or {}).get("versao")) > versao_tupla(VERSAO) else None, "auto_atualizar": pode_instalar(), "marcas": e.get("marcas", {}), "alertas": cfg.get("alertas", PADRAO["alertas"]),
