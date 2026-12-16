@@ -1,0 +1,7 @@
+{
+ "versao": "2.4.0",
+ "data": "2026-12-16",
+ "notas": "Versão 2.4.0\n- Atualização automática: o programa procura versões novas no GitHub e se instala sozinho.\n- Botão \"Procurar atualização\" no fim da tela.\n- Inclui tudo da 2.3: WhatsApp nas notícias, Comentado/Ignorar, correção de ligação com projetos, resumo do dia, alertas com horário de silêncio, etapas e histórico dos projetos, agenda da semana, gráfico do assunto e exportar/importar configurações.",
+ "url": "https://raw.githubusercontent.com/TheFerri09/Monitor-de-mandato/main/versoes/Instalar-2.4.0.exe",
+ "sha256": "a3cfc160d394b9fb2b4af44de19c8ba441051a2e648c0c8883ae6ff5f6adcb07"
+}

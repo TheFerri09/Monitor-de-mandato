@@ -4,3 +4,4 @@ build/
 config.json
 dados/
 __pycache__/
+!versoes/*.exe

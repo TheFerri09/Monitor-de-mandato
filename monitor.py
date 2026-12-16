@@ -907,20 +907,20 @@ def pode_instalar():
 
 
 def procurar_atualizacao(estado, forcar=False):
+    """Lê o atualizacao.json publicado no repositório (versão, notas, link do instalador e SHA-256)."""
     if not re.match(r"^[\w.-]+/[\w.-]+$", REPO_ATUALIZACAO):
         return None
     if not forcar and estado.get("atualizacao_em", "") > (datetime.now() - timedelta(hours=6)).isoformat():
         return estado.get("atualizacao")
     estado["atualizacao_em"] = agora_iso()
-    r = json.loads(http_get("https://api.github.com/repos/%s/releases/latest" % REPO_ATUALIZACAO,
-                            accept="application/vnd.github+json").decode("utf-8"))
-    versao = (r.get("tag_name") or "").lstrip("vV")
-    exe = next((a for a in r.get("assets", []) if a.get("name", "").lower().endswith(".exe")), None)
-    sha = re.search(r"sha256[:\s`]*([0-9a-fA-F]{64})", r.get("body") or "")
-    if exe and sha and versao_tupla(versao) > versao_tupla(VERSAO):
-        estado["atualizacao"] = {"versao": versao, "notas": re.sub(r"(?im)^.*sha256.*$", "", r.get("body") or "").strip()[:1500],
-                                 "url": exe["browser_download_url"], "sha256": sha.group(1).lower(),
-                                 "publicada": r.get("published_at") or ""}
+    url = "https://raw.githubusercontent.com/%s/main/atualizacao.json?t=%d" % (REPO_ATUALIZACAO, time.time())
+    r = json.loads(http_get(url, accept="application/json").decode("utf-8-sig"))
+    versao = str(r.get("versao") or "")
+    link, sha = str(r.get("url") or ""), str(r.get("sha256") or "").lower()
+    confiavel = link.startswith(("https://raw.githubusercontent.com/%s/" % REPO_ATUALIZACAO, "https://github.com/%s/" % REPO_ATUALIZACAO))
+    if confiavel and re.match(r"^[0-9a-f]{64}$", sha) and versao_tupla(versao) > versao_tupla(VERSAO):
+        estado["atualizacao"] = {"versao": versao, "notas": str(r.get("notas") or "")[:1500], "url": link,
+                                 "sha256": sha, "publicada": str(r.get("data") or "")}
         log("Atualização disponível: versão %s" % versao)
     else:
         estado.pop("atualizacao", None)
