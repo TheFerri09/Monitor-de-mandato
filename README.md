@@ -1,5 +1,9 @@
 # Monitor de mandato — Termômetro Baleia-Marussa
 
+## ⬇️ [Baixar o instalador (versão 2.4.0)](https://raw.githubusercontent.com/TheFerri09/Monitor-de-mandato/main/versoes/Instalar-2.4.0.exe)
+
+Baixe, dê dois cliques e siga o assistente. Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações** e depois em **Executar assim mesmo**.
+
 Painel para Windows que acompanha o deputado federal **Baleia Rossi** e a deputada federal **Marussa Boldrin**:
 
 - notícias em alta sobre os dois e os temas deles, nas abas Tudo, Imprensa, Picos, Congresso e Redes;
@@ -11,7 +15,7 @@ Painel para Windows que acompanha o deputado federal **Baleia Rossi** e a deputa
 
 ## Instalar
 
-Baixe o instalador na pasta [`versoes`](versoes) (arquivo `Instalar-X.Y.Z.exe`, botão de download) e dê dois cliques.
+Use o link de download no topo desta página (ou abra a pasta [`versoes`](versoes)) e dê dois cliques no arquivo baixado.
 Tudo fica na pasta `TERMÔMETRO DO BALEIA-MARUSSA`, na Área de Trabalho. Não precisa instalar o Python: ele vai junto.
 
 ## Como funciona a atualização automática

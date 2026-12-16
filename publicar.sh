@@ -20,4 +20,5 @@ json.dump({"versao": v, "data": datetime.date.today().isoformat(),
            "url": "https://raw.githubusercontent.com/%s/main/versoes/Instalar-%s.exe" % (repo, v),
            "sha256": sha}, open("atualizacao.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 PY
+sed -i -E "s#Baixar o instalador \(versão [0-9.]+\)\]\([^)]*\)#Baixar o instalador (versão $V)](https://raw.githubusercontent.com/$REPO/main/versoes/Instalar-$V.exe)#" README.md
 echo "atualizacao.json pronto para a versão $V. Agora faça commit e push na branch main."
