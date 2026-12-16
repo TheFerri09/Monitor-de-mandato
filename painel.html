@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monitor de mandatos</title>
+<meta name="claude:search" content="Painel elegante de acompanhamento de dois deputados federais, com um cartão de perfil para cada um. Mostra a pauta do dia, o ranking de notícias em alta com um termômetro de 0 a 100 por deputado, as notícias ligadas a projetos, os avisos e a lista de projetos com o último andamento. Visual claro e arejado, com gradientes suaves, anéis de nota e cartões arredondados.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f7fb,#0d0f14);--pn:light-dark(#ffffff,#161922);--pn2:light-dark(#f3f4f8,#1d212c);--ink:light-dark(#13151b,#eef0f6);--mut:light-dark(#6b7080,#9aa0b2);--ln:light-dark(#eceef3,#262b37);
+--hot:#f03e3e;--warm:#f59f00;--cold:light-dark(#adb5c4,#5c6578);--hotbg:light-dark(#fff1f1,#2a1517);--hottx:light-dark(#c92a2a,#ff8787);
+--heat:linear-gradient(90deg,#a5b4c8,#ffd43b 50%,#ff922b 72%,#f03e3e);
+--sh:0 1px 2px light-dark(#1a1f3608,#0006),0 12px 32px -8px light-dark(#1a1f361a,#0008)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{margin:0;line-height:1.12;letter-spacing:-.02em}
+a{color:inherit}
+button{font:600 15px "Plus Jakarta Sans",sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--ln);background:var(--pn);color:var(--ink);cursor:pointer;transition:transform .15s,box-shadow .15s,background .15s}
+button:hover{box-shadow:var(--sh)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #748ffc;outline-offset:2px}
+input{font:16px "Plus Jakarta Sans",sans-serif;min-height:48px;padding:0 16px 0 44px;border-radius:999px;border:1px solid var(--ln);background:var(--pn2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%239aa0b2' stroke-width='2'%3E%3Ccircle cx='8' cy='8' r='6'/%3E%3Cpath d='m13 13 4 4'/%3E%3C/svg%3E") 16px 50%/18px no-repeat;color:var(--ink);width:100%}
+.wrap{max-width:1280px;margin:auto;padding-inline:max(4vw,16px)}
+
+/* ---------- barra ---------- */
+.nav{position:sticky;top:0;z-index:5;background:light-dark(#f6f7fbd9,#0d0f14d9);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--ln)}
+.nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:72px;flex-wrap:wrap;padding-block:10px}
+.logo{display:flex;align-items:center;gap:12px;font-weight:800;font-size:18px;letter-spacing:-.01em}
+.logo i{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#ff6b6b,#f59f00);display:grid;place-items:center;box-shadow:0 6px 16px -4px #ff6b6b88}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.acts .pri{background:var(--ink);color:var(--pn);border-color:var(--ink)}
+.bell{display:inline-flex;align-items:center;gap:8px}
+.bell b{background:var(--hot);color:#fff;border-radius:999px;min-width:22px;height:22px;font-size:12.5px;display:grid;place-items:center;padding:0 6px}
+
+/* ---------- abertura ---------- */
+.intro{padding-block:36px 8px}
+.intro h1{font-size:clamp(30px,4.2vw,46px);font-weight:800}
+.intro p{color:var(--mut);margin:10px 0 0;font-size:16.5px}
+.live{display:inline-block;width:8px;height:8px;border-radius:50%;background:#40c057;margin-right:8px;vertical-align:2px;box-shadow:0 0 0 4px #40c05722}
+.live.off{background:var(--warm);box-shadow:0 0 0 4px #f59f0022}
+.pills{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.pill{display:flex;align-items:baseline;gap:8px;background:var(--pn);border-radius:16px;padding:12px 18px;box-shadow:var(--sh)}
+.pill b{font-size:26px;font-weight:800;letter-spacing:-.03em}
+.pill span{font-size:14px;color:var(--mut)}
+.pill.hot b{color:var(--hot)}
+.demo{display:inline-block;margin-top:16px;font-size:13.5px;color:light-dark(#8a5a00,#ffd8a8);background:light-dark(#fff4e0,#2b2112);border-radius:999px;padding:6px 14px}
+
+/* ---------- perfis ---------- */
+.ptop{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:34px 0 14px;flex-wrap:wrap}
+.ptop h2,.ph h2{font-size:21px;font-weight:800}
+.seg{display:inline-flex;background:var(--pn);border-radius:999px;padding:4px;box-shadow:var(--sh)}
+.seg button{border:0;background:none;box-shadow:none;min-height:40px;padding:0 16px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--pn)}
+.profiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
+.prof{position:relative;background:var(--pn);border-radius:28px;box-shadow:var(--sh);overflow:hidden;cursor:pointer;transition:transform .2s,box-shadow .2s,opacity .2s;border:2px solid transparent}
+.prof:hover{transform:translateY(-2px)}
+.prof.sel{border-color:var(--c1)}
+.prof.dim{opacity:.55}
+.cover{height:118px;background:linear-gradient(120deg,var(--c1),var(--c2));position:relative;overflow:hidden}
+.cover::before,.cover::after{content:"";position:absolute;border-radius:50%;background:#ffffff22}
+.cover::before{width:220px;height:220px;right:-60px;top:-110px}
+.cover::after{width:140px;height:140px;right:120px;top:40px;background:#ffffff14}
+.cover svg{position:absolute;right:22px;bottom:14px;opacity:.9}
+.pbody{padding:0 24px 22px}
+.ava{width:104px;height:104px;border-radius:50%;margin-top:-54px;position:relative;border:5px solid var(--pn);background:linear-gradient(140deg,var(--c1),var(--c2));display:grid;place-items:center;color:#fff;font-size:36px;font-weight:800;letter-spacing:-.02em;box-shadow:0 10px 24px -8px var(--c1)}
+.ft{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
+.cam{position:absolute;right:-4px;bottom:-2px;width:38px;height:38px;min-height:38px;padding:0;border-radius:50%;background:var(--pn);color:var(--ink);border:1px solid var(--ln);display:grid;place-items:center;box-shadow:var(--sh)}
+.cam svg{width:18px;height:18px}
+.ava{width:112px;height:112px}
+.prof h3{font-size:26px;font-weight:800;margin-top:12px}
+.role{color:var(--mut);font-size:15px;margin-top:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.chip{font-size:13px;font-weight:600;padding:5px 12px;border-radius:999px;background:color-mix(in srgb,var(--c1) 12%,transparent);color:light-dark(color-mix(in srgb,var(--c1) 80%,#000),color-mix(in srgb,var(--c1) 55%,#fff))}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:18px}
+.stats div{background:var(--pn2);border-radius:16px;padding:12px 14px}
+.stats b{display:block;font-size:24px;font-weight:800;letter-spacing:-.03em;line-height:1.1}
+.stats span{font-size:12.5px;color:var(--mut);line-height:1.3;display:block;margin-top:2px}
+.stats .hot b{color:var(--hot)}
+.best{display:grid;grid-template-columns:54px minmax(0,1fr);gap:14px;align-items:center;margin-top:12px;padding:12px 14px;border-radius:16px;border:1px dashed var(--ln)}
+.best small{display:block;font-size:12.5px;color:var(--mut);font-weight:600}
+.best a{font-weight:700;font-size:14.5px;line-height:1.35;text-decoration:none;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.best a:hover{text-decoration:underline}
+
+/* ---------- anel de nota ---------- */
+.ring{position:relative;display:grid;place-items:center}
+.ring svg{display:block;transform:rotate(-90deg)}
+.ring b{position:absolute;font-weight:800;letter-spacing:-.03em}
+
+/* ---------- corpo ---------- */
+.main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:22px;align-items:start;padding-block:30px 56px}
+@media(max-width:980px){.main{grid-template-columns:minmax(0,1fr)}}
+.col{display:grid;gap:22px}
+.pn{background:var(--pn);border-radius:28px;padding:clamp(18px,2.4vw,28px);box-shadow:var(--sh)}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.ph small{color:var(--mut);font-size:13px}
+.ghost{background:var(--pn2);border-color:transparent}
+
+.feat{background:var(--pn);border-radius:28px;box-shadow:var(--sh);overflow:hidden}
+.feat .top{padding:clamp(20px,2.8vw,32px);background:radial-gradient(600px 200px at 0% 0%,light-dark(#fff1e6,#2b1d14),transparent 70%),radial-gradient(500px 220px at 100% 0%,light-dark(#ffe3e3,#2a1517),transparent 70%)}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--hottx);background:var(--pn);padding:6px 12px;border-radius:999px;box-shadow:var(--sh)}
+.eyebrow::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--hot)}
+.feat h3{font-size:clamp(23px,2.7vw,32px);font-weight:800;margin-top:16px}
+.feat h3 a{text-decoration:none}.feat h3 a:hover{text-decoration:underline}
+.meta{font-size:13.5px;color:var(--mut);margin-top:8px}
+.gauges{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;padding:0 clamp(20px,2.8vw,32px) clamp(20px,2.8vw,28px)}
+.gauge{display:grid;grid-template-columns:86px minmax(0,1fr);gap:16px;align-items:center;background:var(--pn2);border-radius:20px;padding:14px 16px}
+.gauge .who{display:flex;align-items:center;gap:8px;font-weight:700}
+.gauge p{margin:4px 0 0;font-size:13px;color:var(--mut);line-height:1.4}
+.lv{display:inline-block;font-size:12.5px;font-weight:700;padding:3px 10px;border-radius:999px;margin-top:6px}
+.mini{position:relative;overflow:hidden;width:24px;height:24px;border-radius:50%;background:linear-gradient(140deg,var(--c1),var(--c2));color:#fff;font-size:10px;font-weight:800;display:grid;place-items:center;flex:none}
+
+.news{display:grid;grid-template-columns:40px minmax(0,1fr);gap:14px;padding:20px 0;border-top:1px solid var(--ln)}
+.news:first-of-type{border-top:0;padding-top:8px}
+.pos{width:36px;height:36px;border-radius:50%;background:var(--pn2);display:grid;place-items:center;font-weight:800;font-size:15px;color:var(--mut)}
+.news h3{font-size:17px;font-weight:700;line-height:1.35;letter-spacing:-.01em}
+.news h3 a{text-decoration:none}.news h3 a:hover{text-decoration:underline}
+.th{display:grid;grid-template-columns:118px minmax(0,1fr) 38px;gap:12px;align-items:center;margin-top:12px}
+.th .nm{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden}
+.tube{position:relative;height:8px;border-radius:99px;background:var(--heat)}
+.tube .rest{position:absolute;top:0;right:0;bottom:0;background:var(--pn2);border-radius:0 99px 99px 0}
+.tube .pin{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--pn);border:4px solid var(--c);box-shadow:0 2px 6px #0002}
+.th .sc{font-weight:800;font-size:18px;text-align:right}
+.why{font-size:13px;color:var(--mut);margin:2px 0 0 130px}
+@media(max-width:520px){.th{grid-template-columns:86px minmax(0,1fr) 34px}.why{margin-left:0}}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;border-radius:999px;padding:5px 12px;text-decoration:none;background:var(--pn2)}
+.tag.r{background:var(--hot);color:#fff;box-shadow:0 6px 14px -6px var(--hot)}
+.tag.w{background:var(--hotbg);color:var(--hottx)}
+
+.ntf{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;padding:12px;border-radius:18px;margin-inline:-12px}
+.ntf.new{background:var(--hotbg)}
+.ic{width:40px;height:40px;border-radius:14px;display:grid;place-items:center;color:#fff}
+.ic svg{width:18px;height:18px}
+.ntf b{display:block;line-height:1.35;font-weight:700;font-size:15px}
+.ntf b a{text-decoration:none}.ntf b a:hover{text-decoration:underline}
+.ntf p{margin:3px 0 0;font-size:13.5px;color:var(--mut);overflow-wrap:anywhere;line-height:1.45}
+.ntf .who{display:flex;align-items:center;gap:6px}
+
+.prj{padding:16px 18px;border-radius:20px;background:var(--pn2);margin-top:10px;position:relative;overflow:hidden}
+.prj::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:4px;border-radius:0 4px 4px 0;background:linear-gradient(var(--c1),var(--c2))}
+.prj .top{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.prj a{font-weight:800;font-size:16px;text-decoration:none}
+.prj a:hover{text-decoration:underline}
+.prj .ap{color:var(--mut);font-weight:600;font-size:14px}
+.prj .em{font-size:14px;color:var(--mut);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:4px;line-height:1.45}
+.prj .st{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;font-size:13px}
+.prj .st span{background:var(--pn);border-radius:999px;padding:3px 11px}
+.prj .st .k{font-weight:700}
+.prj.moved{background:var(--hotbg)}
+.flag{font-size:12.5px;font-weight:700;color:#fff;background:var(--hot);border-radius:999px;padding:4px 11px;white-space:nowrap}
+.empty{color:var(--mut);font-size:15px;padding:20px 0;text-align:center}
+.more{margin-top:12px;width:100%}
+
+.toast{position:fixed;right:16px;bottom:16px;z-index:9;display:grid;gap:10px;max-width:min(400px,calc(100vw - 32px))}
+.toast>div{cursor:pointer;display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;background:light-dark(#13151b,#262b37);color:#fff;border-radius:22px;padding:14px 16px;box-shadow:0 20px 44px -10px #0008;font-size:14px;line-height:1.4}
+.toast b{display:block;font-size:15px;margin-bottom:2px}
+.toast .tx{color:#c3c8d4}
+@media(prefers-reduced-motion:no-preference){.toast>div{animation:in .35s cubic-bezier(.2,.9,.3,1.2)}@keyframes in{from{transform:translateY(16px);opacity:0}}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:640px){.nav{position:static}.acts button{min-height:40px;padding:0 14px;font-size:14px}.pills{display:grid;grid-template-columns:1fr 1fr}.pill{flex-direction:column;gap:0;padding:12px 14px}.pill span{font-size:13px;line-height:1.3}.intro{padding-top:24px}}
+dialog{border:0;border-radius:28px;padding:0;width:min(720px,calc(100vw - 24px));max-height:calc(100vh - 32px);background:var(--pn);color:var(--ink);box-shadow:0 30px 80px -20px #0009}
+dialog::backdrop{background:#0d0f1499;backdrop-filter:blur(4px)}
+.dh{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:22px 26px 6px}
+.dh h2{font-size:22px;font-weight:800}
+.db{padding:6px 26px 8px;overflow:auto;max-height:calc(100vh - 200px)}
+.db p.hint{color:var(--mut);font-size:14px;margin:0 0 6px}
+.cfgdep{border-radius:20px;background:var(--pn2);padding:16px 18px;margin-top:14px}
+.cfgdep h3{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:800;margin-bottom:10px}
+.cfgdep label{display:block;font-size:13.5px;font-weight:700;margin:10px 0 6px}
+.cfgdep small{display:block;color:var(--mut);font-size:13px;margin-top:4px;line-height:1.4}
+.cfgdep input,.cfgdep textarea{background:var(--pn);padding-left:14px}
+textarea{font:15px/1.5 "Plus Jakarta Sans",sans-serif;width:100%;min-height:96px;padding:12px 14px;border-radius:16px;border:1px solid var(--ln);background:var(--pn);color:var(--ink);resize:vertical}
+.df{display:flex;justify-content:flex-end;gap:10px;padding:14px 26px 22px;flex-wrap:wrap}
+.df .pri{background:var(--ink);color:var(--pn);border-color:var(--ink)}
+.newsbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.newsbar h2{font-size:21px;font-weight:800}
+.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;background:var(--pn);border-radius:999px;padding:5px;box-shadow:var(--sh);max-width:100%}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;border:0;background:none;box-shadow:none;min-height:40px;padding:0 14px;display:inline-flex;align-items:center;gap:8px}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--pn)}
+.tabs button i{font-style:normal;font-size:12px;font-weight:700;min-width:22px;height:22px;border-radius:999px;display:grid;place-items:center;padding:0 6px;background:var(--pn2);color:var(--mut)}
+.tabs button[aria-selected=true] i{background:#ffffff26;color:inherit}
+.tabdesc{color:var(--mut);font-size:14px;margin:-8px 0 0}
+.tag.up{background:linear-gradient(135deg,#ff922b,#f03e3e);color:#fff}
+.tag.nv{background:light-dark(#e7f5ff,#14263a);color:light-dark(#1864ab,#74c0fc)}
+.tag.rd{background:light-dark(#f3f0ff,#221b3a);color:light-dark(#5f3dc4,#b197fc)}
+.tag.as{background:transparent;border:1px solid var(--ln);color:var(--mut)}
+[hidden]{display:none!important}
+.upd{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:18px;padding:14px 18px;border-radius:20px;background:linear-gradient(120deg,light-dark(#edf2ff,#18203a),light-dark(#f3f0ff,#221b3a));box-shadow:var(--sh)}
+.upd b{font-size:16px}.upd p{margin:2px 0 0;font-size:14px;color:var(--mut);white-space:pre-line}
+.upd div{flex:1 1 260px}
+.upd .pri{background:var(--ink);color:var(--pn);border-color:var(--ink)}
+.rodape{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;color:var(--mut);font-size:13.5px;padding:0 0 40px}
+.rodape button{min-height:36px;font-size:13.5px}
+/* ---------- v2.3 ---------- */
+.nacts{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.ab{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 13px;font-size:13.5px;font-weight:600;border-radius:999px;border:1px solid var(--ln);background:var(--pn);color:var(--ink);text-decoration:none;cursor:pointer}
+.ab:hover{box-shadow:var(--sh)}
+.ab svg{width:16px;height:16px}
+.ab.wa{background:#25d366;border-color:#25d366;color:#fff}
+.ab.ok{color:light-dark(#2b8a3e,#8ce99a)}
+.tag.r{padding-right:6px}
+.tag.r .x{min-height:22px;width:22px;padding:0;border:0;border-radius:50%;background:#ffffff33;color:#fff;font-size:12px;line-height:1;display:inline-grid;place-items:center;box-shadow:none}
+.tag.r .x:hover{background:#ffffff59}
+.tag.ck{background:light-dark(#ebfbee,#13291a);color:light-dark(#2b8a3e,#8ce99a)}
+.tag.ig{background:var(--pn2);color:var(--mut)}
+.spark{display:inline-flex;align-items:center;gap:6px;vertical-align:middle;margin-left:8px;font-size:12px;font-weight:600}
+.spark svg{display:block}
+.ocb{min-height:36px;padding:0 13px;font-size:13.5px}
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:12px}
+.steps span{height:6px;border-radius:99px;background:light-dark(#dfe2ea,#323848)}
+.steps span.on{background:linear-gradient(90deg,var(--c1),var(--c2))}
+.stepl{font-size:12.5px;color:var(--mut);margin-top:6px;line-height:1.3}
+.stepl b{color:var(--ink)}
+.cfgdep .ghost{background:var(--pn);border-color:var(--ln)}
+.flag.arq{background:var(--cold);color:light-dark(#2c313d,#fff)}
+.flag.lei{background:linear-gradient(135deg,#40c057,#2b8a3e)}
+details.hi{margin-top:10px;font-size:13.5px}
+details.hi summary{cursor:pointer;font-weight:700;color:var(--mut);min-height:32px;display:flex;align-items:center}
+details.hi ol{list-style:none;margin:6px 0 0;padding:0 0 0 14px;border-left:2px solid var(--ln)}
+details.hi li{position:relative;padding:6px 0 6px 10px}
+details.hi li::before{content:"";position:absolute;left:-21px;top:12px;width:10px;height:10px;border-radius:50%;background:var(--pn);border:2px solid var(--c1)}
+details.hi li:first-child::before{background:var(--c1)}
+details.hi li b{display:block;font-size:12.5px;color:var(--mut)}
+.ag{display:grid;grid-template-columns:58px minmax(0,1fr);gap:14px;padding:12px 0;border-top:1px solid var(--ln);align-items:start}
+.ag:first-child{border-top:0}
+.ag .dt{border-radius:16px;background:linear-gradient(140deg,var(--c1),var(--c2));color:#fff;text-align:center;padding:8px 0;line-height:1.1}
+.ag .dt b{display:block;font-size:22px;font-weight:800}
+.ag .dt span{font-size:12px;font-weight:700;text-transform:uppercase;opacity:.9}
+.ag a{font-weight:800;text-decoration:none}.ag a:hover{text-decoration:underline}
+.ag p{margin:2px 0 0;font-size:13.5px;color:var(--mut);line-height:1.4}
+.ag .hj{font-size:12px;font-weight:700;color:#fff;background:var(--hot);border-radius:999px;padding:2px 9px;margin-left:6px}
+.cfgdep .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;font-size:14.5px}
+.cfgdep .row label{margin:0;font-weight:600;display:flex;align-items:center;gap:10px;cursor:pointer}
+input[type=checkbox]{width:22px;height:22px;min-height:0;padding:0;margin:0;accent-color:#4263eb;background:none}
+.cfgdep input[type=time]{width:130px;min-height:42px;padding:0 12px}
+.btnl{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--ln);background:var(--pn);font-weight:600;font-size:15px;text-decoration:none}
+.corr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--ln);font-size:13.5px}
+.corr:first-of-type{border-top:0}
+.corr span{color:var(--mut)}
+#res{width:min(640px,calc(100vw - 24px))}
+.rs-h{border-radius:22px;padding:20px 22px;color:#fff;background:linear-gradient(120deg,#4263eb,#9c36b5 55%,#f03e3e)}
+.rs-h small{opacity:.85;font-weight:600}
+.rs-h h3{font-size:24px;font-weight:800;margin-top:4px}
+.rs h4{font-size:15px;font-weight:800;margin:18px 0 6px}
+.rs ol{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.rs li{background:var(--pn2);border-radius:16px;padding:10px 14px;font-size:14.5px;line-height:1.4}
+.rs li b{font-weight:700}
+.rs li small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+</style>
+</head>
+<body>
+<nav class="nav"><div class="wrap">
+ <div class="logo"><i><svg width="18" height="22" viewBox="0 0 18 22" aria-hidden="true"><rect x="6" y="1.5" width="6" height="12" rx="3" fill="none" stroke="#fff" stroke-width="2"/><circle cx="9" cy="16" r="4.5" fill="#fff"/><rect x="8" y="7" width="2" height="8" fill="#fff"/></svg></i>Monitor de mandatos</div>
+ <div class="acts">
+  <button id="resb">Resumo do dia</button>
+  <button id="cfgb">Configurações</button>
+  <button id="alerts">Ativar alertas</button>
+  <button id="refresh">Atualizar agora</button>
+  <button id="bellb" class="bell pri" aria-label="Ir para os avisos">Avisos <b id="bellc" hidden>0</b></button>
+ </div>
+</div></nav>
+
+<div class="wrap">
+ <section class="intro">
+  <h1 id="hello">Bom dia</h1>
+  <p id="upd">Carregando…</p>
+  <div class="pills" id="strip"></div>
+  <div class="upd" id="updbox" hidden></div>
+  <div class="demo" id="demo" hidden>Dados de exemplo. No computador instalado, aparecem as notícias e os projetos reais.</div>
+ </section>
+
+ <div class="ptop"><h2>Perfis</h2><div class="seg" id="deps" role="group" aria-label="Filtrar por deputado"></div></div>
+ <section class="profiles" id="profiles"></section>
+
+ <div class="main">
+  <div class="col">
+   <div class="newsbar"><h2>Notícias</h2><div class="tabs" id="abas" role="tablist" aria-label="Tipo de notícia"></div></div>
+   <p class="tabdesc" id="abadesc"></p>
+   <article class="feat" id="feat"></article>
+   <section class="pn">
+    <div class="ph"><h2>Ranking</h2><span><small id="nupd"></small> <button class="ghost ocb" id="ocb" hidden></button></span></div>
+    <div id="news"></div>
+   </section>
+  </div>
+  <div class="col">
+   <section class="pn" id="agenda">
+    <div class="ph"><h2>Agenda da semana</h2><small>projetos deles na pauta</small></div>
+    <div id="ags"></div>
+   </section>
+   <section class="pn" id="avisos">
+    <div class="ph"><h2>Avisos</h2><button id="read" class="ghost">Marcar como lidos</button></div>
+    <div id="ntfs"></div>
+   </section>
+   <section class="pn">
+    <div class="ph"><h2>Projetos</h2><small id="pcount"></small></div>
+    <input id="q" type="search" placeholder="Buscar projeto, tema ou situação" aria-label="Buscar projeto">
+    <div id="prjs"></div>
+    <button class="more ghost" id="pmore" hidden>Mostrar mais</button>
+   </section>
+  </div>
+ </div>
+</div>
+<footer class="rodape wrap"><span id="ver"></span><button class="ghost" id="procb">Procurar atualização</button></footer>
+<input type="file" id="fileIn" accept="image/*" hidden>
+<dialog id="cfg" aria-labelledby="cfgt">
+ <div class="dh"><h2 id="cfgt">Configurações</h2><button class="ghost" id="cfgx" aria-label="Fechar">Fechar</button></div>
+ <div class="db"><p class="hint">Os projetos de autoria de cada deputado entram sozinhos. Aqui você informa os temas, que alimentam o termômetro, e, se quiser, apelidos e palavras-chave para ligar projetos às notícias.</p><div id="cfgbody"></div></div>
+ <div class="df"><button class="ghost" id="cfgc">Cancelar</button><button class="pri" id="cfgs">Salvar</button></div>
+</dialog>
+<dialog id="res" aria-labelledby="rest">
+ <div class="dh"><h2 id="rest">Resumo do dia</h2><button class="ghost" id="resx" aria-label="Fechar">Fechar</button></div>
+ <div class="db rs" id="resbody"></div>
+ <div class="df"><button class="ghost" id="rescp">Copiar texto</button><a class="btnl" id="reswa" target="_blank" rel="noopener">Mandar no WhatsApp</a><button class="pri" id="resimg">Baixar imagem</button></div>
+</dialog>
+<input type="file" id="impIn" accept=".json,application/json" hidden>
+<div class="toast" id="toast" aria-live="polite"></div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const PALETA=[["#4263eb","#22b8cf"],["#d6336c","#9c36b5"],["#0ca678","#94d82d"],["#f76707","#fab005"]];
+const lvl=s=>s>=70?"#f03e3e":s>=45?"#f59f00":"#adb5c4";
+const lvlTxt=s=>s>=70?"Ótima para comentar":s>=45?"Vale avaliar":"Baixa prioridade";
+const fmt=iso=>{if(!iso)return"";const d=new Date(iso.length<=16?iso+":00":iso);if(isNaN(d))return iso;return d.toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})};
+const ago=iso=>{if(!iso)return"";const m=(Date.now()-new Date(iso))/6e4;if(m<60)return Math.max(1,Math.round(m))+" min";if(m<1440)return Math.round(m/60)+" h";return Math.round(m/1440)+" d"};
+const dias=iso=>iso?(Date.now()-new Date(iso))/864e5:1e9;
+const ini=n=>n.split(" ").filter(Boolean).map(p=>p[0]).slice(0,2).join("").toUpperCase();
+const ICON={
+ andou:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h12M13 6l6 6-6 6"/></svg>',
+ noticia:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>',
+ novo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+ agenda:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>'};
+const TIPO={andou:"linear-gradient(140deg,#ff6b6b,#f03e3e)",noticia:"linear-gradient(140deg,#ffc078,#f59f00)",novo:"linear-gradient(140deg,#748ffc,#4263eb)",agenda:"linear-gradient(140deg,#38d9a9,#0ca678)"};
+const WA='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.4-.3z"/></svg>';
+
+/* ---------- dados de exemplo (usados só quando o programa não está rodando) ---------- */
+const loc=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,19);
+const h=x=>loc(new Date(Date.now()-x*36e5));
+const DEMO={demo:true,deputados:[{nome:"Baleia Rossi",temas:["reforma tributária","agronegócio","saúde"]},{nome:"Marussa Boldrin",temas:["agro","educação","mulheres"]}],
+ atualizado_em:h(.2),noticias_em:h(.2),intervalo_minutos:30,
+ ranking:[
+  {titulo:"Câmara deve votar nesta semana mudanças no imposto sobre alimentos",fontes:["G1","Folha"],data:h(2),link:"#",delicada:false,deputados:{"Baleia Rossi":{nota:88,motivos:["ligada a projeto","temas: reforma tributária"],projetos:[{identificacao:"PL 1111/2025",apelido:"Imposto dos alimentos",link:"#"}],cita:false},"Marussa Boldrin":{nota:52,motivos:["temas: agro"],projetos:[],cita:false}}},
+  {titulo:"Safra recorde de grãos puxa alta do PIB no trimestre",fontes:["Valor","CNN Brasil"],data:h(4),link:"#",delicada:false,deputados:{"Baleia Rossi":{nota:66,motivos:["temas: agronegócio"],projetos:[],cita:false},"Marussa Boldrin":{nota:81,motivos:["ligada a projeto","temas: agro"],projetos:[{identificacao:"PL 2222/2025",apelido:"Crédito rural",link:"#"}],cita:false}}},
+  {titulo:"Marussa Boldrin defende ampliação de vagas em creches",fontes:["O Popular"],data:h(6),link:"#",delicada:false,deputados:{"Baleia Rossi":{nota:30,motivos:["em alta, fora dos temas"],projetos:[],cita:false},"Marussa Boldrin":{nota:77,motivos:["cita Marussa Boldrin","temas: educação"],projetos:[],cita:true}}},
+  {titulo:"Ministério anuncia reforço na merenda escolar",fontes:["Agência Brasil"],data:h(9),link:"#",delicada:false,deputados:{"Baleia Rossi":{nota:41,motivos:["em alta, fora dos temas"],projetos:[],cita:false},"Marussa Boldrin":{nota:63,motivos:["ligada a projeto","temas: educação"],projetos:[{identificacao:"PL 3333/2024",apelido:"Merenda",link:"#"}],cita:false}}},
+  {titulo:"Baleia Rossi comenta articulação para a pauta econômica",fontes:["Estadão"],data:h(12),link:"#",delicada:false,deputados:{"Baleia Rossi":{nota:72,motivos:["cita Baleia Rossi","temas: reforma tributária"],projetos:[],cita:true},"Marussa Boldrin":{nota:24,motivos:["em alta, fora dos temas"],projetos:[],cita:false}}},
+  {titulo:"Final do campeonato lota estádio",fontes:["UOL"],data:h(3),link:"#",delicada:false,deputados:{"Baleia Rossi":{nota:29,motivos:["em alta, fora dos temas"],projetos:[],cita:false},"Marussa Boldrin":{nota:29,motivos:["em alta, fora dos temas"],projetos:[],cita:false}}},
+  {titulo:"Operação investiga desvio de verbas da saúde",fontes:["Folha"],data:h(5),link:"#",delicada:true,deputados:{"Baleia Rossi":{nota:24,motivos:["temas: saúde"],projetos:[],cita:false},"Marussa Boldrin":{nota:12,motivos:["em alta, fora dos temas"],projetos:[],cita:false}}}
+ ],
+ notificacoes:[
+  {id:"a1",tipo:"andou",deputado:"Baleia Rossi",titulo:"Projeto andou: PL 1111/2025 (Imposto dos alimentos)",texto:"Parecer do relator · Situação: Pronta para pauta · Órgão: CFT",link:"#",quando:h(.5),lida:false},
+  {id:"a2",tipo:"noticia",deputado:"Marussa Boldrin",titulo:"Notícia em alta ligada ao PL 2222/2025 (Crédito rural)",texto:"Safra recorde de grãos puxa alta do PIB no trimestre — termômetro 81/100",link:"#",quando:h(1),lida:false},
+  {id:"a3",tipo:"novo",deputado:"Marussa Boldrin",titulo:"Novo projeto: PL 4444/2026",texto:"Dispõe sobre crédito rural para pequenas produtoras",link:"#",quando:h(20),lida:true},
+  {id:"a4",tipo:"andou",deputado:"Marussa Boldrin",titulo:"Projeto andou: PL 3333/2024 (Merenda)",texto:"Aprovado o parecer · Órgão: CE",link:"#",quando:h(50),lida:true}
+ ],
+ projetos:[
+  {deputado:"Baleia Rossi",identificacao:"PL 1111/2025",apelido:"Imposto dos alimentos",ementa:"Altera regras de tributação de alimentos da cesta básica.",data:h(.5),orgao:"CFT",tramitacao:"Parecer do relator",situacao:"Pronta para pauta",link:"#",mudou_em:h(.5)},
+  {deputado:"Baleia Rossi",identificacao:"PEC 5555/2023",apelido:"",ementa:"Altera o sistema tributário nacional.",data:h(300),orgao:"PLEN",tramitacao:"Aguardando deliberação",situacao:"Pronta para pauta no plenário",link:"#",mudou_em:""},
+  {deputado:"Baleia Rossi",identificacao:"PL 6666/2024",apelido:"",ementa:"Dispõe sobre incentivos ao cooperativismo agrícola.",data:h(900),orgao:"CAPADR",tramitacao:"Designação de relator",situacao:"Aguardando parecer",link:"#",mudou_em:""},
+  {deputado:"Marussa Boldrin",identificacao:"PL 2222/2025",apelido:"Crédito rural",ementa:"Amplia linhas de crédito rural para agricultura familiar.",data:h(60),orgao:"CAPADR",tramitacao:"Apresentação de parecer",situacao:"Aguardando parecer",link:"#",mudou_em:h(60)},
+  {deputado:"Marussa Boldrin",identificacao:"PL 3333/2024",apelido:"Merenda",ementa:"Dispõe sobre a merenda escolar nas escolas públicas.",data:h(50),orgao:"CE",tramitacao:"Aprovado o parecer",situacao:"Aguardando designação de relator na CCJC",link:"#",mudou_em:h(50)},
+  {deputado:"Marussa Boldrin",identificacao:"PL 4444/2026",apelido:"",ementa:"Dispõe sobre crédito rural para pequenas produtoras.",data:h(20),orgao:"MESA",tramitacao:"Apresentação",situacao:"Aguardando despacho",link:"#",mudou_em:""}
+ ]};
+
+{const R=DEMO.ranking;
+ R.splice(R.findIndex(r=>/campeonato/.test(r.titulo)),1);
+ const X=[{canais:["imprensa","redes"],assuntos:["Congresso","Economia"],tendencia:"subindo",busca:"imposto alimentos",trafego:"20 mil+"},
+  {canais:["imprensa"],assuntos:["Agro","Economia"],tendencia:""},
+  {canais:["imprensa"],assuntos:["Educação"],tendencia:"nova"},
+  {canais:["imprensa"],assuntos:["Educação"],tendencia:""},
+  {canais:["imprensa","redes"],assuntos:["Congresso","Economia"],tendencia:"subindo"},
+  {canais:["imprensa"],assuntos:["Saúde","Segurança"],tendencia:""}];
+ R.forEach((r,i)=>Object.assign(r,X[i]||{canais:["imprensa"],assuntos:[]}));
+ const z={nota:20,motivos:["temas: reforma tributária"],projetos:[],cita:false};
+ R.push({titulo:"Comissão aprova parecer sobre crédito rural para agricultura familiar",fontes:["Agência Câmara"],data:h(1.5),link:"#",delicada:false,canais:["imprensa"],assuntos:["Congresso","Agro"],tendencia:"nova",
+   deputados:{"Baleia Rossi":{nota:38,motivos:["temas: agronegócio"],projetos:[],cita:false},"Marussa Boldrin":{nota:84,motivos:["ligada a projeto","temas: agro"],projetos:[{identificacao:"PL 2222/2025",apelido:"Crédito rural",link:"#"}],cita:false}}},
+  {titulo:"Baleia Rossi aparece entre os assuntos mais comentados sobre a pauta econômica",fontes:["Reddit"],data:h(3),link:"#",delicada:false,canais:["redes"],assuntos:["Economia"],tendencia:"subindo",
+   deputados:{"Baleia Rossi":{nota:69,motivos:["cita Baleia Rossi","temas: reforma tributária"],projetos:[],cita:true},"Marussa Boldrin":z}},
+  {titulo:"Preço dos alimentos dispara nas buscas do Google",fontes:["Buscas no Google"],data:h(2),link:"#",delicada:false,canais:["redes"],assuntos:["Economia"],tendencia:"subindo",busca:"preço dos alimentos",trafego:"50 mil+",
+   deputados:{"Baleia Rossi":{nota:64,motivos:["temas: reforma tributária"],projetos:[],cita:false},"Marussa Boldrin":{nota:47,motivos:["temas: agro"],projetos:[],cita:false}}});
+}
+{const R=DEMO.ranking,agora=Date.now();
+ R.forEach((r,i)=>{r.chave="d"+i;
+  Object.values(r.deputados).forEach(t=>(t.projetos||[]).forEach(p=>p.motivo=p.motivo||(/merenda/i.test(r.titulo)?"merenda escolar":/crédito|safra/i.test(r.titulo)?"crédito rural":"imposto alimentos")));
+  const base=r.deputados["Baleia Rossi"].nota,sobe=r.tendencia==="subindo";
+  r.serie=Array.from({length:10},(_,j)=>[loc(new Date(agora-(9-j)*18e5)),Math.round(base+(sobe?j*3.2:Math.sin(j+i)*4)+(i%3)*2)])});
+ const HT={"PL 1111/2025":[2,[["CFT","Parecer do relator, pela aprovação"],["CFT","Designado relator"],["CFT","Recebimento pela CFT"],["MESA","Despacho às comissões CFT e CCJC"],["PLEN","Apresentação do projeto"]]],
+  "PEC 5555/2023":[2,[["PLEN","Aprovada em 1º turno"],["PLEN","Discussão em 1º turno"],["CESP","Aprovado o parecer da comissão especial"],["CCJC","Aprovada a admissibilidade"],["PLEN","Apresentação da PEC"]]],
+  "PL 2222/2025":[1,[["CAPADR","Apresentação do parecer do relator"],["CAPADR","Designada relatora"],["MESA","Despacho às comissões"],["PLEN","Apresentação do projeto"]]],
+  "PL 3333/2024":[3,[["MESA","Remessa ao Senado Federal"],["PLEN","Aprovado em turno único"],["CE","Aprovado o parecer"],["PLEN","Apresentação do projeto"]]]};
+ DEMO.projetos.forEach((p,i)=>{const x=HT[p.identificacao];p.etapa=x?x[0]:i%2;p.historico=(x?x[1]:[["MESA","Despacho às comissões"],["PLEN","Apresentação do projeto"]]).map((y,j)=>({data:h(j*90+(i*7)),orgao:y[0],texto:y[1]}))});
+ const dia=d=>{const x=new Date();x.setDate(x.getDate()+d);x.setHours(d?14:10,d?30:0,0,0);return loc(x)};
+ DEMO.agenda=[{deputado:"Baleia Rossi",identificacao:"PL 1111/2025",apelido:"Imposto dos alimentos",orgao:"CFT",tipo:"Reunião Deliberativa",relator:"Dep. Relator Exemplo",data:dia(0),link:"#"},
+  {deputado:"Marussa Boldrin",identificacao:"PL 2222/2025",apelido:"Crédito rural",orgao:"CAPADR",tipo:"Reunião Deliberativa",relator:"",data:dia(2),link:"#"}];
+ DEMO.notificacoes.splice(1,0,{id:"a5",tipo:"agenda",deputado:"Baleia Rossi",titulo:"Na pauta: PL 1111/2025 (Imposto dos alimentos)",texto:"Hoje às 10h00 · CFT · Reunião Deliberativa",link:"#",quando:h(.8),lida:false});
+ DEMO.alertas={silencio:true,silencio_de:"22:00",silencio_ate:"07:00",som:true};DEMO.sem_relacao=[];
+ try{DEMO.marcas=JSON.parse(localStorage.getItem("monitor-marcas")||"{}")}catch(e){DEMO.marcas={}}
+}
+let ocultas=false,cfgAtual=null;
+let aba="tudo",D=null,dep="Todos",lim=8,visto=new Set(),primeira=true,fotoVer=Date.now(),alvoFoto=null;
+const CAM='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+const idx=n=>Math.max(0,(D?.deputados||[]).findIndex(d=>d.nome===n));
+const pal=n=>PALETA[idx(n)%PALETA.length];
+const cv=n=>`--c1:${pal(n)[0]};--c2:${pal(n)[1]}`;
+const fem=n=>/marussa/i.test(n);
+const fotoSrc=n=>{if(D.demo){try{return localStorage.getItem("monitor-foto:"+n)||""}catch(e){return""}}return "api/foto/"+idx(n)+"?v="+fotoVer};
+const mini=(n,extra="")=>{const f=fotoSrc(n);return `<span class="mini" style="${cv(n)};${extra}">${esc(ini(n))}${f?`<img class="ft" src="${esc(f)}" alt="">`:""}</span>`};
+function fotosQuebradas(){document.querySelectorAll("img.ft").forEach(i=>{const k=()=>i.remove();if(i.complete&&!i.naturalWidth)k();else i.addEventListener("error",k)})}
+const meus=()=>dep==="Todos"?D.deputados.map(d=>d.nome):[dep];
+const notaMax=(r,nomes)=>Math.max(...nomes.map(n=>r.deputados[n]?.nota||0));
+const ABAS=[
+ ["tudo","Tudo","Tudo o que envolve o Baleia Rossi e a Marussa Boldrin: notícias que citam os dois, que tocam nos temas deles ou que têm ligação com projetos deles.",()=>true],
+ ["imprensa","Imprensa","O que jornais, sites e portais estão publicando sobre eles e os temas deles.",r=>(r.canais||["imprensa"]).includes("imprensa")],
+ ["picos","Picos","Assuntos ligados a eles que estão subindo agora ou que acabaram de aparecer.",r=>r.tendencia==="subindo"||r.tendencia==="nova"],
+ ["congresso","Congresso","Movimentações no Congresso que envolvem os dois, os projetos ou os temas deles.",r=>(r.assuntos||[]).includes("Congresso")],
+ ["redes","Redes","Buscas em alta no Google e discussões no Reddit que envolvem os dois ou os temas deles.",r=>(r.canais||[]).includes("redes")]];
+const filtroAba=()=>ABAS.find(a=>a[0]===aba)[3];
+const PESO_T={subindo:2,nova:1};
+const marca=r=>(D.marcas||{})[r.chave]?.acao||"";
+const visiveis=()=>D.ranking.filter(r=>!marca(r));
+const ordenado=()=>{const nomes=meus(),f=filtroAba();return (ocultas?D.ranking.filter(r=>marca(r)):visiveis()).filter(f).sort((a,b)=>aba==="picos"&&(PESO_T[b.tendencia]||0)!==(PESO_T[a.tendencia]||0)?(PESO_T[b.tendencia]||0)-(PESO_T[a.tendencia]||0):notaMax(b,nomes)-notaMax(a,nomes))};
+function abas(){
+ $("abas").innerHTML=ABAS.map(([k,t,,f])=>`<button role="tab" aria-selected="${k===aba}" data-aba="${k}">${t}<i>${visiveis().filter(f).length}</i></button>`).join("");
+ $("abadesc").textContent=ABAS.find(a=>a[0]===aba)[2];
+}
+const VAZIO={tudo:"Ainda sem notícias sobre eles. A primeira busca leva alguns minutos. Dica: preencha os temas de cada um em Configurações para trazer mais notícias.",
+ imprensa:"Nenhuma notícia da imprensa por enquanto.",
+ picos:"Nenhum pico agora. Os picos aparecem a partir da segunda verificação, quando dá para comparar o que subiu.",
+ congresso:"Nenhuma movimentação do Congresso em alta agora.",
+ redes:"Nada das redes por enquanto. Se continuar vazio, o computador pode estar bloqueando o Google Trends ou o Reddit."};
+function ring(n,size,stroke,fs){const r=(size-stroke)/2,c=2*Math.PI*r;
+ return `<div class="ring" style="width:${size}px;height:${size}px"><svg width="${size}" height="${size}" aria-hidden="true"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="var(--ln)" stroke-width="${stroke}"/><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${lvl(n)}" stroke-width="${stroke}" stroke-linecap="round" stroke-dasharray="${(c*n/100).toFixed(1)} ${c.toFixed(1)}"/></svg><b style="font-size:${fs}px">${n}</b></div>`}
+
+function intro(){
+ const h=new Date().getHours();$("hello").textContent=h<12?"Bom dia":h<18?"Boa tarde":"Boa noite";
+ const nomes=meus(),P=D.projetos.filter(p=>nomes.includes(p.deputado));
+ const andou=P.filter(p=>dias(p.mudou_em)<=7).length;
+ const lig=visiveis().filter(r=>nomes.some(n=>r.deputados[n]?.projetos?.length)).length;
+ const boas=visiveis().filter(r=>nomes.some(n=>(r.deputados[n]?.nota||0)>=70)).length;
+ const nl=D.notificacoes.filter(n=>!n.lida&&nomes.includes(n.deputado)).length;
+ const pauta=(D.agenda||[]).filter(a=>nomes.includes(a.deputado)).length;
+ $("strip").innerHTML=[[andou,"projetos andaram na semana",andou>0],[pauta,"na pauta da semana",pauta>0],[lig,"notícias ligadas a projetos",lig>0],[boas,"ótimas para comentar",false],[nl,"avisos não lidos",nl>0]]
+  .map(([v,t,hot])=>`<div class="pill ${hot?"hot":""}"><b>${v}</b><span>${t}</span></div>`).join("");
+ $("upd").innerHTML=`<span class="live ${D.demo||D.rodando?"off":""}"></span>`+esc((D.demo?"Exemplo · ":"")+(D.rodando?"Verificando agora…":D.atualizado_em?"Última verificação "+fmt(D.atualizado_em)+" · confere sozinho a cada "+D.intervalo_minutos+" min":"Primeira verificação em andamento…"));
+ $("demo").hidden=!D.demo;
+}
+function perfis(){
+ $("deps").innerHTML=["Todos",...D.deputados.map(d=>d.nome)].map(n=>`<button aria-pressed="${n===dep}" data-d="${esc(n)}">${n==="Todos"?"Os dois":esc(n.split(" ")[0])}</button>`).join("");
+ $("profiles").innerHTML=D.deputados.map(d=>{
+  const n=d.nome,P=D.projetos.filter(p=>p.deputado===n),a=P.filter(p=>dias(p.mudou_em)<=7).length,av=D.notificacoes.filter(x=>x.deputado===n&&!x.lida).length;
+  const best=visiveis().sort((x,y)=>(y.deputados[n]?.nota||0)-(x.deputados[n]?.nota||0))[0];
+  const st=dep===n?"sel":dep!=="Todos"?"dim":"";
+  return `<article class="prof ${st}" style="${cv(n)}" data-d="${esc(n)}" tabindex="0" role="button" aria-pressed="${dep===n}" aria-label="Filtrar por ${esc(n)}">
+   <div class="cover"><svg width="120" height="60" viewBox="0 0 120 60" aria-hidden="true"><path d="M0 50 C20 50 25 20 45 22 S70 48 85 30 S105 8 120 10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/><circle cx="120" cy="10" r="5" fill="#fff"/></svg></div>
+   <div class="pbody"><div class="ava">${esc(ini(n))}${fotoSrc(n)?`<img class="ft" src="${esc(fotoSrc(n))}" alt="Foto de ${esc(n)}">`:""}<button class="cam" data-foto="${esc(n)}" aria-label="Trocar foto de ${esc(n)}" title="Trocar foto">${CAM}</button></div>
+    <h3>${esc(n)}</h3><div class="role">${fem(n)?"Deputada federal":"Deputado federal"}</div>
+    ${d.temas?.length?`<div class="chips">${d.temas.map(t=>`<span class="chip">${esc(t)}</span>`).join("")}</div>`:""}
+    <div class="stats"><div><b>${P.length}</b><span>projetos acompanhados</span></div><div class="${a?"hot":""}"><b>${a}</b><span>andaram na semana</span></div><div class="${av?"hot":""}"><b>${av}</b><span>avisos novos</span></div></div>
+    ${best?`<div class="best">${ring(best.deputados[n]?.nota||0,54,6,16)}<div><small>Melhor pauta para comentar agora</small><a href="${esc(best.link)}" target="_blank" rel="noopener">${esc(best.titulo)}</a></div></div>`:""}
+   </div></article>`}).join("");
+}
+const tagsDe=(r,nomes)=>{const t=[];
+ if(marca(r)==="comentado")t.push('<span class="tag ck">✓ Comentado</span>');else if(marca(r)==="ignorar")t.push('<span class="tag ig">Ignorada</span>');
+ if(r.tendencia==="subindo")t.push('<span class="tag up">▲ Subindo</span>');else if(r.tendencia==="nova")t.push('<span class="tag nv">Nova</span>');
+ if((r.canais||[]).includes("redes"))t.push(`<span class="tag rd">${r.busca?`Buscas por “${esc(r.busca)}”${r.trafego?" · "+esc(r.trafego):""}`:"Nas redes"}</span>`);
+ t.push(...nomes.flatMap(n=>(r.deputados[n]?.projetos||[]).map(p=>`<span class="tag r"><a href="${esc(p.link)}" target="_blank" rel="noopener" style="text-decoration:none">Projeto de ${esc(n.split(" ")[0])} · ${esc(p.identificacao)}${p.apelido?" · "+esc(p.apelido):""}</a><button class="x" data-act="sem_relacao" data-k="${esc(r.chave)}" data-dep="${esc(n)}" data-prj="${esc(p.identificacao)}" data-mot="${esc(p.motivo||"")}" title="Não tem relação: tirar esta ligação" aria-label="Não tem relação com ${esc(p.identificacao)}">✕</button></span>`)));
+ (r.assuntos||[]).filter(a=>a!=="Congresso"||aba!=="congresso").slice(0,2).forEach(a=>t.push(`<span class="tag as">${esc(a)}</span>`));
+ const c=nomes.filter(n=>r.deputados[n]?.cita);if(c.length)t.push(`<span class="tag">Cita ${esc(c.map(n=>n.split(" ")[0]).join(" e "))}</span>`);
+ if(r.delicada)t.push('<span class="tag w">Tema delicado: cuidado no tom</span>');return t.length?`<div class="tags">${t.join("")}</div>`:""};
+const lado=r=>meus().map(n=>n.split(" ")[0]+" "+(r.deputados[n]?.nota??0)).join(" · ");
+const txtNoticia=r=>{const nomes=meus(),pj=nomes.flatMap(n=>(r.deputados[n]?.projetos||[]).map(p=>"📌 Ligada ao "+p.identificacao+(p.apelido?" ("+p.apelido+")":"")+" de "+n));
+ return ["*"+r.titulo+"*","🌡️ Termômetro: "+lado(r)+" · "+lvlTxt(notaMax(r,nomes)),...pj,r.delicada?"⚠️ Tema delicado: cuidado no tom":"",/^https?:/.test(r.link)?r.link:""].filter(Boolean).join("\n")};
+const waLink=t=>"https://wa.me/?text="+encodeURIComponent(t);
+const acoes=r=>`<div class="nacts"><a class="ab wa" href="${esc(waLink(txtNoticia(r)))}" target="_blank" rel="noopener">${WA}WhatsApp</a>${marca(r)?`<button class="ab" data-act="desfazer" data-k="${esc(r.chave)}">Desfazer</button>`:`<button class="ab ok" data-act="comentado" data-k="${esc(r.chave)}">✓ Comentado</button><button class="ab" data-act="ignorar" data-k="${esc(r.chave)}">Ignorar</button>`}</div>`;
+function spark(serie){const v=(serie||[]).map(x=>x[1]);if(v.length<2)return"";
+ const w=84,hh=24,mn=Math.min(...v),mx=Math.max(...v),k=mx-mn||1,pts=v.map((y,i)=>[(i/(v.length-1))*(w-6)+3,hh-3-((y-mn)/k)*(hh-6)]);
+ const d=v[v.length-1]-v[0],cor=d>2?"var(--hot)":d<-2?"var(--cold)":"var(--mut)",horas=Math.max(1,Math.round(dias(serie[0][0])*24));
+ return `<span class="spark" title="Força do assunto nas últimas ${horas} h" style="color:${cor}"><svg width="${w}" height="${hh}" aria-hidden="true"><polyline points="${pts.map(p=>p.map(x=>x.toFixed(1)).join(",")).join(" ")}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${pts.at(-1)[0]}" cy="${pts.at(-1)[1]}" r="3" fill="currentColor"/></svg>${d>2?"subindo":d<-2?"caindo":"estável"} · ${horas} h</span>`}
+function feat(){
+ const nomes=meus(),r=ordenado()[0];
+ if(!r){$("feat").innerHTML=`<p class="empty" style="padding:28px">${ocultas?"Nenhuma notícia oculta nesta aba.":VAZIO[aba]}</p>`;return}
+ $("feat").innerHTML=`<div class="top"><span class="eyebrow">${ocultas?"Ocultas":aba==="tudo"?"Pauta do dia":"Destaque · "+ABAS.find(a=>a[0]===aba)[1]} · ${lvlTxt(notaMax(r,nomes))}</span>
+ <h3><a href="${esc(r.link)}" target="_blank" rel="noopener">${esc(r.titulo)}</a></h3>
+ <div class="meta">${esc(r.fontes.join(", "))}${r.data?" · há "+ago(r.data):""}${spark(r.serie)}</div>${tagsDe(r,nomes)}${acoes(r)}</div>
+ <div class="gauges">${nomes.map(n=>{const t=r.deputados[n]||{nota:0,motivos:[]};return `<div class="gauge">${ring(t.nota,86,9,26)}<div><div class="who">${mini(n)}${esc(n)}</div><span class="lv" style="background:${lvl(t.nota)}22;color:${lvl(t.nota)}">${lvlTxt(t.nota)}</span><p>${esc(t.motivos.join(" · "))}</p></div></div>`}).join("")}</div>`;
+}
+function news(){
+ const nomes=meus(),R=ordenado().slice(1);
+ $("nupd").textContent=D.noticias_em?"atualizado "+fmt(D.noticias_em):"";
+ $("news").innerHTML=R.length?R.map((r,i)=>`<article class="news"><div class="pos">${i+2}</div><div>
+  <h3><a href="${esc(r.link)}" target="_blank" rel="noopener">${esc(r.titulo)}</a></h3><div class="meta">${esc(r.fontes.join(", "))}${r.data?" · há "+ago(r.data):""}${spark(r.serie)}</div>
+  ${nomes.map(n=>{const t=r.deputados[n]||{nota:0,motivos:[]};return `<div class="th"><span class="nm">${mini(n)}${esc(n.split(" ")[0])}</span><div class="tube"><span class="rest" style="width:${100-t.nota}%"></span><span class="pin" style="left:${t.nota}%;--c:${lvl(t.nota)}"></span></div><span class="sc" style="color:${lvl(t.nota)}">${t.nota}</span></div><div class="why">${esc(t.motivos.join(" · "))}</div>`}).join("")}
+  ${tagsDe(r,nomes)}${acoes(r)}</div></article>`).join(""):`<p class="empty">${ocultas?"Nenhuma outra notícia oculta.":"Sem outras notícias por enquanto."}</p>`;
+ const no=D.ranking.filter(r=>marca(r)).length;$("ocb").hidden=!no&&!ocultas;$("ocb").textContent=ocultas?"Voltar ao ranking":"Ocultas ("+no+")";
+}
+function ntfs(){
+ const nomes=meus(),N=D.notificacoes.filter(n=>nomes.includes(n.deputado)).slice(0,8);
+ const nl=D.notificacoes.filter(n=>!n.lida).length;
+ $("bellc").hidden=!nl;$("bellc").textContent=nl;
+ $("ntfs").innerHTML=N.length?N.map(n=>`<div class="ntf ${n.lida?"":"new"}"><span class="ic" style="background:${TIPO[n.tipo]||TIPO.novo}">${ICON[n.tipo]||ICON.novo}</span><div>
+  <b>${n.link?`<a href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.titulo)}</a>`:esc(n.titulo)}</b>
+  <p class="who">${mini(n.deputado,"width:18px;height:18px;font-size:8px")}${esc(n.deputado)} · ${fmt(n.quando)}</p><p>${esc(n.texto)}</p></div></div>`).join("")
+  :'<p class="empty">Nenhum aviso ainda. Quando um projeto andar, ele aparece aqui na hora.</p>';
+}
+const ETAPAS=["Apresentado","Comissões","Plenário","Senado","Sanção"];
+function etapas(p){if(p.etapa==null)return"";const e=p.etapa;
+ return `<div class="steps" aria-label="Etapa: ${ETAPAS[e]}">${ETAPAS.map((t,i)=>`<span class="${i<=e?"on":""}" title="${t}"></span>`).join("")}</div><div class="stepl">Etapa <b>${e+1} de 5: ${ETAPAS[e]}</b>${e<4&&!p.arquivado?" · próxima: "+ETAPAS[e+1]:""}</div>`}
+function agenda(){
+ const nomes=meus(),A=(D.agenda||[]).filter(a=>nomes.includes(a.deputado)),hoje=new Date().toDateString();
+ const SEM=["dom","seg","ter","qua","qui","sex","sáb"];
+ $("ags").innerHTML=A.length?A.slice(0,8).map(a=>{const d=new Date(a.data),ok=!isNaN(d);
+  return `<div class="ag" style="${cv(a.deputado)}"><div class="dt"><b>${ok?String(d.getDate()).padStart(2,"0"):"?"}</b><span>${ok?SEM[d.getDay()]:""}</span></div><div>
+  <div><a href="${esc(a.link)}" target="_blank" rel="noopener">${esc(a.identificacao)}</a>${a.apelido?` <span class="ap" style="color:var(--mut);font-weight:600">· ${esc(a.apelido)}</span>`:""}${ok&&d.toDateString()===hoje?'<span class="hj">Hoje</span>':""}</div>
+  <p>${ok?d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})+" · ":""}${esc(a.orgao)} · ${esc(a.tipo)}</p>
+  <p class="who" style="display:flex;align-items:center;gap:6px">${mini(a.deputado,"width:18px;height:18px;font-size:8px")}${esc(a.deputado)}${a.relator?" · Relator: "+esc(a.relator):""}</p></div></div>`}).join("")
+  :'<p class="empty">Nenhum projeto deles na pauta dos próximos 7 dias. Quando algum entrar, você recebe um aviso.</p>';
+}
+function prjs(){
+ const nomes=meus(),q=$("q").value.trim().toLowerCase();
+ let P=D.projetos.filter(p=>nomes.includes(p.deputado));
+ if(q)P=P.filter(p=>[p.identificacao,p.apelido,p.ementa,p.situacao,p.tramitacao,p.orgao].join(" ").toLowerCase().includes(q));
+ P.sort((a,b)=>{const ma=dias(a.mudou_em)<=7,mb=dias(b.mudou_em)<=7;if(ma!==mb)return mb-ma;return String(b.data||"").localeCompare(String(a.data||""))});
+ $("pcount").textContent=P.length+" acompanhados";
+ $("prjs").innerHTML=P.length?P.slice(0,lim).map(p=>{const mv=dias(p.mudou_em)<=7;return `<div class="prj ${mv?"moved":""}" style="${cv(p.deputado)}">
+  <div class="top"><span><a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.identificacao)}</a>${p.apelido?` <span class="ap">· ${esc(p.apelido)}</span>`:""}</span>${mv?`<span class="flag">Andou há ${ago(p.mudou_em)}</span>`:p.virou_lei?'<span class="flag lei">Virou lei</span>':p.arquivado?'<span class="flag arq">Arquivado</span>':""}</div>
+  <div class="em">${esc(p.ementa)}</div>${etapas(p)}
+  <div class="st">${p.tramitacao?`<span class="k">${esc(p.tramitacao)}</span>`:""}${p.situacao?`<span>${esc(p.situacao)}</span>`:""}${p.orgao?`<span>${esc(p.orgao)}</span>`:""}${p.data?`<span>${fmt(p.data)}</span>`:""}</div>${(p.historico||[]).length?`<details class="hi"><summary>Ver histórico (${p.historico.length})</summary><ol>${p.historico.map(x=>`<li><b>${fmt(x.data)}${x.orgao?" · "+esc(x.orgao):""}</b>${esc(x.texto)}</li>`).join("")}</ol></details>`:""}</div>`}).join("")
+  :`<p class="empty">${q?"Nada encontrado.":"Os projetos aparecem depois da primeira verificação."}</p>`;
+ $("pmore").hidden=P.length<=lim;
+}
+let versaoVista=null;
+function atualizacao(){
+ $("ver").textContent=D.demo?"Exemplo":"Versão "+(D.versao||"");
+ if(!D.demo&&D.versao){if(versaoVista&&versaoVista!==D.versao)toast({tipo:"novo",titulo:"Programa atualizado",deputado:"Monitor",texto:"Agora na versão "+D.versao+"."});versaoVista=D.versao}
+ const u=D.atualizacao;$("updbox").hidden=!u;if(!u)return;
+ $("updbox").innerHTML=`<div><b>Versão ${esc(u.versao)} disponível</b><p>${esc(u.notas||"")}</p><p>${D.auto_atualizar?"Ela é instalada sozinha. Se preferir, instale agora; a tela volta em alguns segundos.":"A instalação automática funciona no programa instalado no Windows."}</p></div>${D.auto_atualizar?'<button class="pri" id="instb">Atualizar agora</button>':""}`;
+}
+function tudo(){atualizacao();intro();perfis();abas();feat();news();agenda();ntfs();prjs();fotosQuebradas()}
+
+const minutos=t=>{const[a,b]=String(t||"0:0").split(":").map(Number);return a*60+b};
+function silencio(){const a=D?.alertas;if(!a?.silencio)return false;const d=new Date(),m=d.getHours()*60+d.getMinutes(),de=minutos(a.silencio_de),ate=minutos(a.silencio_ate);
+ return de<=ate?m>=de&&m<ate:m>=de||m<ate}
+let audio=null;
+function som(forcar){if(!forcar&&(!D?.alertas?.som||silencio()))return;try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume?.();
+ [[880,0],[1318.5,.16]].forEach(([f,t])=>{const o=audio.createOscillator(),g=audio.createGain(),t0=audio.currentTime+t;o.type="sine";o.frequency.value=f;
+  g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.22,t0+.02);g.gain.exponentialRampToValueAtTime(.001,t0+.5);o.connect(g).connect(audio.destination);o.start(t0);o.stop(t0+.55)})}catch(e){}}
+function toast(n,alerta){const host=document.querySelector("dialog[open]")||document.body,T=$("toast");if(T.parentNode!==host)host.append(T);
+ const el=document.createElement("div");el.title="Clique para fechar";
+ el.innerHTML=`<span class="ic" style="background:${TIPO[n.tipo]||TIPO.novo}">${ICON[n.tipo]||ICON.novo}</span><div><b>${esc(n.titulo)}</b><span class="tx">${esc([n.deputado,String(n.texto||"").slice(0,160)].filter(Boolean).join(" · "))}</span></div>`;
+ el.onclick=()=>el.remove();$("toast").prepend(el);setTimeout(()=>el.remove(),12000);
+ if(alerta&&!silencio())try{if("Notification"in window&&Notification.permission==="granted")new Notification(n.titulo,{body:n.deputado+" — "+String(n.texto).slice(0,180)})}catch(e){}}
+function avisarNovos(){
+ let tocou=false;
+ for(const n of D.notificacoes){if(!visto.has(n.id)){visto.add(n.id);if(!primeira&&!n.lida){toast(n,true);if(!tocou){som();tocou=true}}}}
+ const nl=D.notificacoes.filter(n=>!n.lida).length;document.title=(nl?"("+nl+") ":"")+"Monitor de mandatos";primeira=false;
+}
+async function carregar(){
+ try{const r=await fetch("api/dados",{cache:"no-store"});if(!r.ok)throw 0;D=await r.json()}
+ catch(e){if(!D||D.demo){D=D||DEMO}}
+ if(D.demo&&!D.marcas)D.marcas={};
+ avisarNovos();tudo();
+}
+const escolher=n=>{dep=dep===n&&n!=="Todos"?"Todos":n;lim=8;tudo()};
+$("deps").addEventListener("click",e=>{const b=e.target.closest("button");if(b)escolher(b.dataset.d)});
+$("profiles").addEventListener("click",e=>{const cam=e.target.closest(".cam");if(cam){alvoFoto=cam.dataset.foto;$("fileIn").value="";$("fileIn").click();return}
+ if(e.target.closest("a"))return;const c=e.target.closest(".prof");if(c)escolher(c.dataset.d)});
+$("profiles").addEventListener("keydown",e=>{const c=e.target.closest(".prof");if(c&&!e.target.closest(".cam")&&(e.key==="Enter"||e.key===" ")){e.preventDefault();escolher(c.dataset.d)}});
+$("q").addEventListener("input",()=>{lim=8;prjs()});
+async function agir(b){
+ const k=b.dataset.k,acao=b.dataset.act,r=D.ranking.find(x=>x.chave===k);if(!r)return;
+ const corpo={acao,chave:k,deputado:b.dataset.dep,projeto:b.dataset.prj,motivo:b.dataset.mot,titulo:r.titulo};
+ D.marcas=D.marcas||{};
+ if(acao==="comentado"||acao==="ignorar")D.marcas[k]={acao,quando:loc(new Date())};
+ else if(acao==="desfazer")delete D.marcas[k];
+ else if(acao==="sem_relacao"){const t=r.deputados[corpo.deputado];t.projetos=t.projetos.filter(p=>p.identificacao!==corpo.projeto);
+  if(!t.projetos.length){t.nota=Math.max(0,t.nota-20);t.motivos=t.motivos.filter(m=>m!=="ligada a projeto");if(!t.motivos.length)t.motivos=["em alta, fora dos temas"]}
+  r.max=Math.max(...Object.values(r.deputados).map(v=>v.nota));
+  if(D.demo)(D.sem_relacao=D.sem_relacao||[]).push({deputado:corpo.deputado,projeto:corpo.projeto,motivo:corpo.motivo,titulo:r.titulo})}
+ if(D.demo){try{localStorage.setItem("monitor-marcas",JSON.stringify(D.marcas))}catch(e){}}
+ else{try{const x=await fetch("api/marcar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(corpo)});if(!x.ok)throw 0}
+  catch(e){toast({tipo:"andou",titulo:"Não foi possível salvar",deputado:"Monitor",texto:"O monitor está ligado? Tente de novo."})}}
+ const msg={comentado:["Marcada como comentada","Ela sai do ranking. Para ver de novo, use o botão Ocultas."],ignorar:["Notícia ignorada","Ela sai do ranking. Para ver de novo, use o botão Ocultas."],
+  desfazer:["Notícia de volta ao ranking",""],sem_relacao:["Ligação retirada","O programa não volta a ligar o "+corpo.projeto+" a notícias por “"+(corpo.motivo||"esse motivo")+"”. Dá para desfazer em Configurações."]}[acao];
+ toast({tipo:"novo",titulo:msg[0],deputado:corpo.deputado||"Monitor",texto:msg[1]});
+ if(ocultas&&!D.ranking.some(x=>marca(x)))ocultas=false;
+ tudo();
+}
+["feat","news"].forEach(id=>$(id).addEventListener("click",e=>{const b=e.target.closest("button[data-act]");if(b){e.preventDefault();agir(b)}}));
+$("ocb").onclick=()=>{ocultas=!ocultas;feat();news();$("feat").scrollIntoView({behavior:"smooth",block:"start"})};
+$("abas").addEventListener("click",e=>{const b=e.target.closest("button");if(b){aba=b.dataset.aba;abas();feat();news()}});
+async function recortar(file){const url=URL.createObjectURL(file);try{const img=new Image();img.src=url;await img.decode();
+ const t=480,c=document.createElement("canvas");c.width=c.height=t;const k=Math.min(img.naturalWidth,img.naturalHeight);
+ c.getContext("2d").drawImage(img,(img.naturalWidth-k)/2,(img.naturalHeight-k)/4,k,k,0,0,t,t);return c}finally{URL.revokeObjectURL(url)}}
+$("fileIn").addEventListener("change",async()=>{const f=$("fileIn").files[0];if(!f||!alvoFoto)return;
+ try{const c=await recortar(f);
+  if(D.demo){localStorage.setItem("monitor-foto:"+alvoFoto,c.toDataURL("image/jpeg",.86))}
+  else{const blob=await new Promise(r=>c.toBlob(r,"image/jpeg",.88));const r=await fetch("api/foto/"+idx(alvoFoto),{method:"POST",body:blob});if(!r.ok)throw 0}
+  fotoVer=Date.now();tudo();toast({tipo:"novo",titulo:"Foto atualizada",deputado:alvoFoto,texto:"A nova foto já aparece no perfil."})}
+ catch(e){toast({tipo:"andou",titulo:"Não foi possível usar essa foto",deputado:alvoFoto,texto:"Tente uma imagem JPG ou PNG."})}});
+$("pmore").onclick=()=>{lim+=20;prjs()};
+$("bellb").onclick=()=>$("avisos").scrollIntoView({behavior:"smooth",block:"start"});
+$("read").onclick=async()=>{D.notificacoes.forEach(n=>n.lida=true);tudo();avisarNovos();if(!D.demo)try{await fetch("api/lidas",{method:"POST"})}catch(e){}};
+$("refresh").onclick=async()=>{if(D.demo){toast({tipo:"novo",titulo:"Exemplo",deputado:"Monitor",texto:"No computador instalado, este botão busca projetos e notícias na hora."});return}
+ try{await fetch("api/atualizar",{method:"POST"});D.rodando=true;tudo()}catch(e){}};
+$("alerts").onclick=async()=>{try{if(!("Notification"in window))throw 0;const p=await Notification.requestPermission();$("alerts").textContent=p==="granted"?"Alertas ativados":"Alertas bloqueados"}catch(e){$("alerts").textContent="Alertas indisponíveis aqui"}};
+try{if("Notification"in window&&Notification.permission==="granted")$("alerts").textContent="Alertas ativados"}catch(e){}
+function cfgExtras(C){const a=C.alertas||{silencio:true,silencio_de:"22:00",silencio_ate:"07:00",som:true};
+ return `<section class="cfgdep" style="--c1:#0ca678;--c2:#94d82d"><h3>Alertas</h3>
+  <div class="row"><label><input type="checkbox" id="asom" ${a.som?"checked":""}>Tocar um som quando chegar aviso</label><button type="button" class="ghost" id="atest" style="min-height:38px">Testar som</button></div>
+  <div class="row"><label><input type="checkbox" id="asil" ${a.silencio?"checked":""}>Horário de silêncio, de</label><input type="time" id="ade" value="${esc(a.silencio_de)}" aria-label="Início do silêncio"> até <input type="time" id="aate" value="${esc(a.silencio_ate)}" aria-label="Fim do silêncio"></div>
+  <small>No silêncio, os avisos continuam chegando no painel, mas sem som e sem notificação no canto da tela.</small></section>
+ <section class="cfgdep" style="--c1:#f03e3e;--c2:#f59f00"><h3>Correções de ligação</h3><div id="corrs"></div>
+  <small>Quando alguém clica no ✕ de um projeto numa notícia, a ligação errada fica guardada aqui e não volta mais. Desfaça se marcou sem querer.</small></section>
+ <section class="cfgdep" style="--c1:#4263eb;--c2:#22b8cf"><h3>Levar para outro computador</h3>
+  <div class="row">${D.demo?'<button type="button" class="ghost" id="expd">Exportar configurações</button>':'<a class="btnl" href="api/exportar" download="configuracoes-termometro.json">Exportar configurações</a>'}<button type="button" class="ghost" id="impb">Importar configurações</button></div>
+  <small>Exporte aqui e mande o arquivo para a outra pessoa. No computador dela, em Configurações, clique em Importar. Vão juntos os temas, os apelidos, as palavras-chave, as correções de ligação e os alertas.</small></section>`}
+function corrs(){const L=cfgAtual.sem_relacao||[];
+ $("corrs").innerHTML=L.length?L.map((b,i)=>`<div class="corr"><div><b>${esc(b.projeto)}</b> <span>· ${esc(b.deputado)} · “${esc(b.motivo)}”</span>${b.titulo?`<br><span>${esc(b.titulo)}</span>`:""}</div><button type="button" class="ghost" data-desf="${i}" style="min-height:36px">Desfazer</button></div>`).join("")
+  :'<p class="hint" style="margin:0">Nenhuma correção até agora.</p>'}
+$("cfgbody").addEventListener("click",async e=>{
+ const d=e.target.closest("[data-desf]");if(d){cfgAtual.sem_relacao.splice(+d.dataset.desf,1);corrs();return}
+ if(e.target.id==="atest")som(true);
+ if(e.target.id==="impb"){$("impIn").value="";$("impIn").click()}
+ if(e.target.id==="expd")toast({tipo:"novo",titulo:"Exemplo",deputado:"Monitor",texto:"No computador instalado, este botão baixa o arquivo de configurações."});
+});
+$("impIn").addEventListener("change",async()=>{const f=$("impIn").files[0];if(!f)return;
+ if(D.demo){toast({tipo:"novo",titulo:"Exemplo",deputado:"Monitor",texto:"No computador instalado, as configurações do arquivo são juntadas com as daqui."});return}
+ try{const txt=await f.text();JSON.parse(txt);const r=await (await fetch("api/importar",{method:"POST",headers:{"Content-Type":"application/json"},body:txt})).json();
+  if(!r.ok)throw new Error(r.erro);$("cfg").close();toast({tipo:"novo",titulo:"Configurações importadas",deputado:"Monitor",texto:r.resumo.join(" · ")+". Verificando de novo."});D.rodando=true;tudo()}
+ catch(e){toast({tipo:"andou",titulo:"Não foi possível importar",deputado:"Monitor",texto:"Use o arquivo gerado em Exportar configurações. "+(e.message||"")})}});
+async function abrirCfg(){
+ let C;
+ if(D.demo)C={deputados:D.deputados.map(d=>({nome:d.nome,temas:(d.temas||[]).join(", "),projetos:D.projetos.filter(p=>p.deputado===d.nome&&p.apelido).map(p=>p.identificacao+" ; "+p.apelido).join("\n")})),alertas:{...D.alertas},sem_relacao:[...(D.sem_relacao||[])]};
+ else{try{C=await (await fetch("api/config",{cache:"no-store"})).json()}catch(e){toast({tipo:"andou",titulo:"Não abriu as configurações",deputado:"Monitor",texto:"Tente de novo em instantes."});return}}
+ $("cfgbody").innerHTML=C.deputados.map((d,i)=>`<section class="cfgdep" style="${cv(d.nome)}"><h3>${mini(d.nome,"width:32px;height:32px;font-size:12px")}${esc(d.nome)}</h3>
+  <label for="t${i}">Temas e bandeiras</label><input id="t${i}" value="${esc(d.temas)}" placeholder="saúde, educação, agro"><small>Separe por vírgula.</small>
+  <label for="p${i}">Projetos com apelido ou palavras-chave (opcional)</label><textarea id="p${i}" placeholder="PL 1234/2023 ; Merenda ; merenda escolar, alimentação">${esc(d.projetos)}</textarea>
+  <small>Um por linha: número ; apelido ; palavras-chave. Também vale o link da página de um projeto de outra casa. Projetos que não são de autoria dele${fem(d.nome)?"a":""} também podem entrar aqui.</small></section>`).join("")+cfgExtras(C);
+ cfgAtual=C;corrs();fotosQuebradas();$("cfg").showModal();
+}
+async function salvarCfg(){
+ const deps=cfgAtual.deputados.map((_,i)=>({temas:$("t"+i).value,projetos:$("p"+i).value}));
+ const alertas={som:$("asom").checked,silencio:$("asil").checked,silencio_de:$("ade").value||"22:00",silencio_ate:$("aate").value||"07:00"};
+ if(D.demo){D.alertas=alertas;D.sem_relacao=cfgAtual.sem_relacao;deps.forEach((d,i)=>{if(D.deputados[i])D.deputados[i].temas=d.temas.split(",").map(x=>x.trim()).filter(Boolean)});$("cfg").close();tudo();toast({tipo:"novo",titulo:"Configurações salvas",deputado:"Exemplo",texto:"No computador instalado, o monitor refaz a verificação com os novos temas."});return}
+ $("cfgs").disabled=true;$("cfgs").textContent="Salvando…";
+ try{const r=await (await fetch("api/config",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({deputados:deps,alertas,sem_relacao:cfgAtual.sem_relacao})})).json();
+  D.alertas=alertas;$("cfg").close();toast(r.ok?{tipo:"novo",titulo:"Configurações salvas",deputado:"Monitor",texto:"Verificando de novo com os novos temas e projetos."}:{tipo:"andou",titulo:"Salvo, mas alguns projetos não foram encontrados",deputado:"Monitor",texto:r.erros.join(" · ")});
+  D.rodando=true;tudo()}
+ catch(e){toast({tipo:"andou",titulo:"Não foi possível salvar",deputado:"Monitor",texto:"O monitor está ligado? Tente de novo."})}
+ finally{$("cfgs").disabled=false;$("cfgs").textContent="Salvar"}
+}
+function resumoDados(){const nomes=meus(),ag=Date.now();
+ const top=visiveis().filter(r=>!r.delicada||notaMax(r,nomes)>=45).sort((a,b)=>notaMax(b,nomes)-notaMax(a,nomes)).slice(0,5);
+ const andou=D.projetos.filter(p=>nomes.includes(p.deputado)&&dias(p.mudou_em)<=1);
+ const pauta=(D.agenda||[]).filter(a=>nomes.includes(a.deputado)&&(new Date(a.data)-ag)<3*864e5).slice(0,4);
+ const data=new Date().toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long"});
+ return {nomes,top,andou,pauta,data}}
+const quando=iso=>{const d=new Date(iso);return isNaN(d)?"":d.toLocaleString("pt-BR",{weekday:"short",day:"2-digit",hour:"2-digit",minute:"2-digit"})};
+function resumoTexto(){const R=resumoDados(),L=["*Resumo do dia · "+R.data+"*",""];
+ L.push("🔥 *Pautas para comentar*");R.top.forEach((r,i)=>L.push((i+1)+". "+r.titulo+" — 🌡️ "+lado(r)+((R.nomes.flatMap(n=>r.deputados[n]?.projetos||[])).length?" · 📌 ligada a projeto":"")));
+ if(!R.top.length)L.push("Nenhuma pauta forte agora.");
+ L.push("","📈 *Projetos que andaram (24 h)*");R.andou.forEach(p=>L.push("• "+p.identificacao+(p.apelido?" ("+p.apelido+")":"")+" — "+(p.tramitacao||p.situacao||"")+" · "+p.deputado));if(!R.andou.length)L.push("Nenhum.");
+ if(R.pauta.length){L.push("","📅 *Na pauta*");R.pauta.forEach(a=>L.push("• "+quando(a.data)+" · "+a.identificacao+(a.apelido?" ("+a.apelido+")":"")+" · "+a.orgao+" · "+a.deputado))}
+ return L.join("\n")}
+function abrirResumo(){const R=resumoDados();
+ $("resbody").innerHTML=`<div class="rs-h"><small>Resumo do dia</small><h3>${esc(R.data[0].toUpperCase()+R.data.slice(1))}</h3><small>${esc(R.nomes.join(" e "))}</small></div>
+  <h4>🔥 Pautas para comentar</h4><ol>${R.top.map((r,i)=>`<li><b>${i+1}. ${esc(r.titulo)}</b><small>🌡️ ${esc(lado(r))}${R.nomes.some(n=>r.deputados[n]?.projetos?.length)?" · 📌 ligada a projeto":""}</small></li>`).join("")||'<li>Nenhuma pauta forte agora.</li>'}</ol>
+  <h4>📈 Projetos que andaram nas últimas 24 h</h4><ol>${R.andou.map(p=>`<li><b>${esc(p.identificacao)}${p.apelido?" · "+esc(p.apelido):""}</b><small>${esc(p.tramitacao||p.situacao||"")} · ${esc(p.deputado)}</small></li>`).join("")||"<li>Nenhum.</li>"}</ol>
+  ${R.pauta.length?`<h4>📅 Na pauta</h4><ol>${R.pauta.map(a=>`<li><b>${esc(a.identificacao)}${a.apelido?" · "+esc(a.apelido):""}</b><small>${esc(quando(a.data))} · ${esc(a.orgao)} · ${esc(a.deputado)}</small></li>`).join("")}</ol>`:""}`;
+ $("reswa").href=waLink(resumoTexto());$("res").showModal()}
+function linhas(ctx,txt,max){const ws=String(txt).split(" "),L=[];let l="";for(const w of ws){const t=l?l+" "+w:w;if(ctx.measureText(t).width>max&&l){L.push(l);l=w}else l=t}if(l)L.push(l);return L}
+async function resumoImagem(){const R=resumoDados();try{await document.fonts?.ready}catch(e){}
+ const W=1080,P=64,F='"Plus Jakarta Sans",system-ui,sans-serif',c=document.createElement("canvas"),x=c.getContext("2d");
+ const blocos=[];const add=(tipo,t,sub,cor)=>blocos.push({tipo,t,sub,cor});
+ add("sec","Pautas para comentar");R.top.forEach((r,i)=>add("item",(i+1)+". "+r.titulo,"Termômetro: "+lado(r),lvl(notaMax(r,R.nomes))));if(!R.top.length)add("item","Nenhuma pauta forte agora.","");
+ add("sec","Projetos que andaram (24 h)");R.andou.forEach(p=>add("item",p.identificacao+(p.apelido?" · "+p.apelido:""),(p.tramitacao||p.situacao||"")+" · "+p.deputado,pal(p.deputado)[0]));if(!R.andou.length)add("item","Nenhum.","");
+ if(R.pauta.length){add("sec","Na pauta");R.pauta.forEach(a=>add("item",a.identificacao+(a.apelido?" · "+a.apelido:""),quando(a.data)+" · "+a.orgao+" · "+a.deputado,pal(a.deputado)[0]))}
+ const medir=()=>{let y=300;x.font="700 34px "+F;for(const b of blocos){if(b.tipo==="sec")y+=86;else{x.font="700 32px "+F;b.L=linhas(x,b.t,W-2*P-60).slice(0,3);x.font="500 26px "+F;b.S=b.sub?linhas(x,b.sub,W-2*P-60).slice(0,2):[];y+=b.L.length*42+b.S.length*36+44}}return y+110};
+ c.width=W;c.height=medir();
+ x.fillStyle="#f6f7fb";x.fillRect(0,0,W,c.height);
+ const g=x.createLinearGradient(0,0,W,260);g.addColorStop(0,"#4263eb");g.addColorStop(.55,"#9c36b5");g.addColorStop(1,"#f03e3e");x.fillStyle=g;x.fillRect(0,0,W,250);
+ x.fillStyle="#fff";x.font="600 28px "+F;x.fillText("RESUMO DO DIA",P,82);x.font="800 56px "+F;x.fillText(R.data[0].toUpperCase()+R.data.slice(1),P,154);x.font="500 30px "+F;x.globalAlpha=.9;x.fillText(R.nomes.join(" e "),P,204);x.globalAlpha=1;
+ let y=300;for(const b of blocos){if(b.tipo==="sec"){x.fillStyle="#13151b";x.font="800 36px "+F;x.fillText(b.t,P,y+40);y+=86;continue}
+  const hh=b.L.length*42+b.S.length*36+24;x.fillStyle="#fff";x.beginPath();x.roundRect?x.roundRect(P,y-6,W-2*P,hh,24):x.rect(P,y-6,W-2*P,hh);x.fill();
+  x.fillStyle=b.cor||"#adb5c4";x.beginPath();x.arc(P+30,y+26,9,0,7);x.fill();
+  x.fillStyle="#13151b";x.font="700 32px "+F;b.L.forEach((l,i)=>x.fillText(l,P+56,y+36+i*42));
+  x.fillStyle="#6b7080";x.font="500 26px "+F;b.S.forEach((l,i)=>x.fillText(l,P+56,y+36+b.L.length*42+i*36));y+=hh+20}
+ x.fillStyle="#6b7080";x.font="600 24px "+F;x.fillText("Termômetro Baleia-Marussa",P,c.height-48);
+ const a=document.createElement("a");a.download="resumo-"+loc(new Date()).slice(0,10)+".png";a.href=c.toDataURL("image/png");document.body.append(a);a.click();a.remove();
+ toast({tipo:"novo",titulo:"Imagem baixada",deputado:"Resumo do dia",texto:"Está na pasta de Downloads, pronta para mandar no grupo."})}
+$("resb").onclick=abrirResumo;$("resx").onclick=()=>$("res").close();$("resimg").onclick=resumoImagem;
+$("rescp").onclick=async()=>{const t=resumoTexto();try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement("textarea");a.value=t;document.body.append(a);a.select();document.execCommand("copy");a.remove()}
+ toast({tipo:"novo",titulo:"Texto copiado",deputado:"Resumo do dia",texto:"É só colar no WhatsApp."})};
+$("cfgb").onclick=abrirCfg;
+$("procb").onclick=async()=>{if(D.demo){toast({tipo:"novo",titulo:"Exemplo",deputado:"Monitor",texto:"No computador instalado, este botão procura uma versão nova no GitHub."});return}
+ $("procb").disabled=true;$("procb").textContent="Procurando…";
+ try{const r=await (await fetch("api/procurar-atualizacao",{method:"POST"})).json();if(!r.ok)throw new Error(r.erro);
+  D.atualizacao=r.atualizacao;tudo();toast(r.atualizacao?{tipo:"novo",titulo:"Versão "+r.atualizacao.versao+" disponível",deputado:"Monitor",texto:D.auto_atualizar?"Clique em Atualizar agora, no alto da tela.":""}:{tipo:"novo",titulo:"Você já tem a versão mais nova",deputado:"Monitor",texto:"Versão "+r.versao+"."})}
+ catch(e){toast({tipo:"andou",titulo:"Não consegui procurar agora",deputado:"Monitor",texto:"Verifique a internet e tente de novo. "+(e.message||"")})}
+ finally{$("procb").disabled=false;$("procb").textContent="Procurar atualização"}};
+$("updbox").addEventListener("click",async e=>{if(e.target.id!=="instb")return;e.target.disabled=true;e.target.textContent="Atualizando…";
+ try{const r=await (await fetch("api/instalar-atualizacao",{method:"POST"})).json();if(!r.ok)throw new Error(r.erro);
+  toast({tipo:"novo",titulo:"Atualizando",deputado:"Monitor",texto:"O programa vai reiniciar. A tela volta sozinha em alguns segundos."})}
+ catch(x){e.target.disabled=false;e.target.textContent="Atualizar agora";toast({tipo:"andou",titulo:"Não foi possível atualizar",deputado:"Monitor",texto:x.message||""})}});$("cfgs").onclick=salvarCfg;$("cfgc").onclick=$("cfgx").onclick=()=>$("cfg").close();
+carregar();setInterval(carregar,30000);
+setTimeout(()=>{if(!D||!D.demo)return;const p=D.projetos.find(x=>x.identificacao==="PEC 5555/2023");const t=loc(new Date());
+ Object.assign(p,{tramitacao:"Aprovada em 1º turno",situacao:"Aguardando 2º turno",orgao:"PLEN",data:t,mudou_em:t});
+ D.notificacoes.unshift({id:"sim",tipo:"andou",deputado:"Baleia Rossi",titulo:"Projeto andou: PEC 5555/2023",texto:"Aprovada em 1º turno · Situação: Aguardando 2º turno · Órgão: PLEN",link:"#",quando:t,lida:false});
+ avisarNovos();tudo()},7000);
+}
+</script>
+</body>
+</html>

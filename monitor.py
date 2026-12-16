@@ -1,0 +1,1242 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Monitor de Mandatos — Baleia Rossi e Marussa Boldrin
+====================================================
+Painel visual (abre no navegador) que mostra:
+  • notícias em alta, gerais e sobre cada deputado;
+  • termômetro (0-100) de quanto cada notícia é boa para cada um comentar;
+  • se a notícia tem ligação com algum projeto deles;
+  • acompanhamento dos projetos dos dois, com aviso na tela quando um projeto ANDA.
+
+Só usa a biblioteca padrão do Python 3.8+.
+
+  python3 monitor.py              abre o painel (o mesmo que "painel")
+  python3 monitor.py configurar   assistente de configuração
+  python3 monitor.py verificar    faz uma verificação completa e sai
+"""
+import argparse
+import hashlib
+import html
+import json
+import os
+import re
+import socket
+import subprocess
+import sys
+import threading
+import time
+import unicodedata
+import urllib.error
+import urllib.parse
+import urllib.request
+import webbrowser
+import xml.etree.ElementTree as ET
+from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+VERSAO = "2.4.0"
+REPO_ATUALIZACAO = "TheFerri09/Monitor-de-mandato"  # repositório no GitHub onde ficam as versões novas
+BASE = os.path.dirname(os.path.abspath(__file__))
+CONFIG = os.environ.get("MONITOR_CONFIG", os.path.join(BASE, "config.json"))
+DADOS = os.path.join(BASE, "dados")
+ESTADO = os.path.join(DADOS, "estado.json")
+LOG = os.path.join(DADOS, "monitor.log")
+PAINEL = os.path.join(BASE, "painel.html")
+UA = "Mozilla/5.0 (monitor-mandatos/%s)" % VERSAO
+CAMARA_API = "https://dadosabertos.camara.leg.br/api/v2"
+GNEWS = "https://news.google.com/rss%s?%shl=pt-BR&gl=BR&ceid=BR:pt-419"
+TIPOS_AUTO = ["PL", "PLP", "PEC", "PDL"]
+
+STOP = set("""a o as os de da do das dos e em no na nos nas um uma uns umas para pra por
+com que se ao aos sobre como mais pelo pela pelos pelas ou entre sem sua seu suas seus
+nao sim ja ate apos isso esta este essa esse dispoe altera lei leis institui acrescenta
+redacao providencias outras outros dar artigo art federal nacional decreto paragrafo
+inciso fim modo forma ser sao foi tem diz contra novo nova anos ano estabelece cria
+regulamenta trata termos objetivo vigencia data publicacao""".split())
+
+DELICADAS = ["morte", "morre", "morreu", "tragedia", "assassin", "estupro", "escandalo",
+             "corrupcao", "investiga", "preso", "prisao", "denuncia", "acidente", "vitima",
+             "chacina", "suspeito", "propina", "luto", "desvio"]
+
+
+def novo_deputado(nome):
+    return {"nome": nome, "id": None, "auto": True, "desde": "2015-01-01", "temas": [], "projetos": []}
+
+
+PADRAO = {
+    "deputados": [novo_deputado("Baleia Rossi"), novo_deputado("Marussa Boldrin")],
+    "noticias": {"usar_google_news": True, "buscar_por_nome": True, "feeds_extras": [], "tamanho_ranking": 25},
+    "intervalo_minutos": 30,
+    "porta": 8765,
+    "whatsapp": {"provedor": "nenhum", "destinatarios": []},
+    "alertas": {"silencio": True, "silencio_de": "22:00", "silencio_ate": "07:00", "som": True},
+    "atualizacao": {"automatica": True},
+    "sem_relacao": [],  # ligações notícia-projeto que o usuário marcou como "não tem relação"
+}
+
+TRAVA = threading.Lock()      # protege o estado
+TRAVA_CFG = threading.Lock()  # protege o config.json
+RODANDO = threading.Event()   # verificação em andamento
+
+
+# --------------------------------------------------------------------------- util
+def log(msg):
+    os.makedirs(DADOS, exist_ok=True)
+    linha = "[%s] %s" % (datetime.now().strftime("%Y-%m-%d %H:%M:%S"), msg)
+    try:
+        print(linha)
+    except Exception:
+        pass
+    with open(LOG, "a", encoding="utf-8") as f:
+        f.write(linha + "\n")
+
+
+def agora_iso():
+    return datetime.now().isoformat(timespec="seconds")
+
+
+def norm(s):
+    s = unicodedata.normalize("NFKD", (s or "").lower())
+    return "".join(c for c in s if not unicodedata.combining(c))
+
+
+def tokens(s):
+    return {w for w in re.findall(r"[a-z0-9]{3,}", norm(s)) if w not in STOP}
+
+
+def contem(texto_norm, frase):
+    f = norm(frase).strip()
+    return bool(f) and re.search(r"(?<![a-z0-9])" + re.escape(f) + r"(?![a-z0-9])", texto_norm) is not None
+
+
+def http_get(url, accept=None, timeout=25):
+    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": accept or "*/*"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.read()
+
+
+def http_json(url):
+    return json.loads(http_get(url, accept="application/json").decode("utf-8"))
+
+
+def ler_json(caminho, padrao):
+    if not os.path.exists(caminho):
+        return json.loads(json.dumps(padrao))
+    with open(caminho, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def gravar_json(caminho, dados):
+    os.makedirs(os.path.dirname(caminho), exist_ok=True)
+    tmp = caminho + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(dados, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, caminho)
+
+
+def carregar_config():
+    cfg = ler_json(CONFIG, PADRAO)
+    for k, v in PADRAO.items():
+        cfg.setdefault(k, json.loads(json.dumps(v)))
+    return cfg
+
+
+# ------------------------------------------------------------------- notificação
+def notificar(cfg, estado, tipo, deputado, titulo, texto, link=""):
+    """Guarda o aviso para o painel (e manda no WhatsApp, se configurado)."""
+    n = {"id": hashlib.sha1((tipo + deputado + titulo + texto + agora_iso()).encode()).hexdigest()[:12],
+         "tipo": tipo, "deputado": deputado, "titulo": titulo, "texto": texto, "link": link,
+         "quando": agora_iso(), "lida": False}
+    estado.setdefault("notificacoes", []).insert(0, n)
+    del estado["notificacoes"][300:]
+    log("AVISO [%s] %s — %s" % (tipo, deputado, titulo))
+    wa = cfg.get("whatsapp", {})
+    if wa.get("provedor") == "callmebot":
+        msg = "*%s*\n%s\n%s\n%s" % (titulo, deputado, texto, link)
+        for d in wa.get("destinatarios", []):
+            try:
+                q = urllib.parse.urlencode({"phone": d["telefone"], "text": msg, "apikey": d["apikey"]})
+                http_get("https://api.callmebot.com/whatsapp.php?" + q)
+            except Exception as e:
+                log("ERRO WhatsApp: %s" % e)
+
+
+# ----------------------------------------------------------------------- Projetos
+def buscar_deputado(nome):
+    for extra in ({}, {"dataInicio": "2015-01-01"}):
+        q = urllib.parse.urlencode(dict({"nome": nome}, **extra))
+        dados = http_json("%s/deputados?%s" % (CAMARA_API, q)).get("dados", [])
+        if dados:
+            vistos, unicos = set(), []
+            for d in dados:
+                if d["id"] not in vistos:
+                    vistos.add(d["id"])
+                    unicos.append(d)
+            return unicos
+    return []
+
+
+def resolver_camara(identificacao):
+    m = re.match(r"\s*([A-Za-z]+)\s*n?[º°.]?\s*(\d+)\s*/\s*(\d{2,4})\s*$", identificacao)
+    if not m:
+        raise ValueError("formato esperado: PL 1234/2023")
+    sigla, numero, ano = m.group(1).upper(), int(m.group(2)), int(m.group(3))
+    ano += 2000 if ano < 100 else 0
+    q = urllib.parse.urlencode({"siglaTipo": sigla, "numero": numero, "ano": ano})
+    dados = http_json("%s/proposicoes?%s" % (CAMARA_API, q)).get("dados", [])
+    if not dados:
+        raise ValueError("%s %d/%d não encontrado na Câmara" % (sigla, numero, ano))
+    return dados[0]["id"], "%s %d/%d" % (sigla, numero, ano), dados[0].get("ementa", "")
+
+
+def projetos_do_autor(id_dep, desde):
+    url = "%s/proposicoes?%s" % (CAMARA_API, urllib.parse.urlencode({
+        "idDeputadoAutor": id_dep, "siglaTipo": ",".join(TIPOS_AUTO), "dataApresentacaoInicio": desde,
+        "ordem": "DESC", "ordenarPor": "id", "itens": 100}))
+    achados, paginas = [], 0
+    while url and paginas < 20:
+        r = http_json(url)
+        achados += r.get("dados", [])
+        url = next((l["href"] for l in r.get("links", []) if l.get("rel") == "next"), None)
+        paginas += 1
+    return achados
+
+
+def link_camara(pid):
+    return "https://www.camara.leg.br/proposicoesWeb/fichadetramitacao?idProposicao=%s" % pid
+
+
+def descobrir(cfg, estado, dep):
+    if not dep.get("id") or not dep.get("auto"):
+        return
+    hoje = datetime.now().strftime("%Y-%m-%d")
+    desc = estado.setdefault("descoberta", {})
+    if desc.get(dep["nome"]) == hoje:
+        return
+    primeira = dep["nome"] not in desc
+    try:
+        props = projetos_do_autor(dep["id"], dep.get("desde", "2015-01-01"))
+    except Exception as e:
+        log("ERRO ao buscar projetos de %s: %s" % (dep["nome"], e))
+        return
+    existentes = {p.get("id") for p in dep["projetos"]}
+    for d in props:
+        if d["id"] in existentes:
+            continue
+        ident = "%s %s/%s" % (d.get("siglaTipo"), d.get("numero"), d.get("ano"))
+        dep["projetos"].append({"tipo": "camara", "id": d["id"], "identificacao": ident, "apelido": "",
+                                "palavras_chave": [], "ementa": d.get("ementa", ""), "automatico": True})
+        if not primeira:
+            notificar(cfg, estado, "novo", dep["nome"], "Novo projeto: " + ident, d.get("ementa", "")[:400], link_camara(d["id"]))
+    desc[dep["nome"]] = hoje
+    log("%s: %d projetos de autoria" % (dep["nome"], len(props)))
+
+
+def situacao(p):
+    if p.get("tipo") == "camara":
+        d = http_json("%s/proposicoes/%s" % (CAMARA_API, p["id"]))["dados"]
+        st = d.get("statusProposicao") or {}
+        return {"assinatura": "|".join(str(st.get(k, "")) for k in ("dataHora", "sequencia", "siglaOrgao", "descricaoTramitacao", "despacho")),
+                "data": st.get("dataHora") or "", "orgao": st.get("siglaOrgao") or "",
+                "tramitacao": st.get("descricaoTramitacao") or "", "situacao": st.get("descricaoSituacao") or "",
+                "despacho": (st.get("despacho") or "").strip()[:600], "ementa": d.get("ementa", ""),
+                "link": link_camara(p["id"])}
+    # página qualquer (Senado, outra casa): detecta mudança no texto visível
+    s = http_get(p["url"]).decode("utf-8", "replace")
+    s = re.sub(r"(?is)<(script|style|noscript|head)[^>]*>.*?</\1>", " ", s)
+    s = html.unescape(re.sub(r"<[^>]+>", "\n", s))
+    texto = "\n".join(l.strip() for l in s.split("\n") if l.strip())
+    return {"assinatura": hashlib.sha256(texto.encode()).hexdigest(), "texto": texto[:100000],
+            "data": "", "orgao": "", "tramitacao": "", "situacao": "", "despacho": "", "ementa": p.get("ementa", ""),
+            "link": p["url"]}
+
+
+ETAPAS = ["Apresentado", "Comissões", "Plenário", "Senado", "Sanção"]
+
+
+def tramitacoes(pid):
+    return http_json("%s/proposicoes/%s/tramitacoes" % (CAMARA_API, pid)).get("dados", [])
+
+
+def etapa(trams, situacao_atual):
+    """Em que ponto do caminho o projeto está: 0 Apresentado ... 4 Sanção."""
+    e = 0
+    for t in trams:
+        org = (t.get("siglaOrgao") or "").upper()
+        txt = norm(" ".join(str(t.get(k) or "") for k in ("descricaoTramitacao", "despacho", "descricaoSituacao")))
+        if org and org not in ("PLEN", "MESA", "CD", "SGM", "CCP", "PR", "GAB"):
+            e = max(e, 1)
+        if org == "PLEN" and re.search(r"votac|discussao|aprovad|rejeitad|pauta|deliberac", txt):
+            e = max(e, 2)
+        if re.search(r"remessa ao senado|ao senado federal|enviad[oa] ao senado|remetid[oa] ao senado", txt):
+            e = max(e, 3)
+        if re.search(r"sancao|norma juridica|transformad[oa] (em|na) lei", txt):
+            e = max(e, 4)
+    sit = norm(situacao_atual)
+    if re.search(r"norma juridica|transformad", sit):
+        e = 4
+    elif "senado" in sit:
+        e = max(e, 3)
+    elif "plenario" in sit:
+        e = max(e, 2)
+    return {"etapa": e, "arquivado": "arquivad" in sit, "virou_lei": bool(re.search(r"norma juridica|transformad", sit))}
+
+
+def historico_de(trams):
+    saida = []
+    for t in reversed(trams[-12:]):
+        partes = [t.get("descricaoTramitacao") or "", (t.get("despacho") or "").strip()[:220]]
+        saida.append({"data": t.get("dataHora") or "", "orgao": t.get("siglaOrgao") or "",
+                      "texto": " · ".join(x for x in partes if x)})
+    return saida
+
+
+def chave(dep, p):
+    return "%s|%s" % (dep["nome"], ("camara:%s" % p["id"]) if p.get("tipo") == "camara" else p.get("url"))
+
+
+def identificar(dep):
+    """Acha o deputado na base de dados sozinho, pelo nome (sem precisar de configuração)."""
+    if dep.get("id"):
+        return
+    try:
+        achados = buscar_deputado(dep["nome"])
+    except Exception as e:
+        log("ERRO ao procurar %s: %s" % (dep["nome"], e))
+        return
+    if achados:
+        alvo = norm(dep["nome"])
+        dep["id"] = next((d["id"] for d in achados if norm(d.get("nome")) == alvo), achados[0]["id"])
+        log("%s identificado (id %s)" % (dep["nome"], dep["id"]))
+
+
+def resolver_linha(linha):
+    """'PL 1234/2023 ; apelido ; palavra, palavra'  ou  'https://... ; apelido ; palavras'"""
+    partes = [x.strip() for x in linha.split(";")]
+    ident, apelido = partes[0], partes[1] if len(partes) > 1 else ""
+    chaves = lista(partes[2]) if len(partes) > 2 else []
+    if ident.lower().startswith("http"):
+        return {"tipo": "pagina", "url": ident, "identificacao": apelido or ident, "apelido": apelido, "palavras_chave": chaves}
+    pid, ok, ementa = resolver_camara(ident)
+    return {"tipo": "camara", "id": pid, "identificacao": ok, "apelido": apelido, "palavras_chave": chaves, "ementa": ementa}
+
+
+def config_para_tela():
+    cfg = carregar_config()
+    saida = []
+    for d in cfg["deputados"]:
+        linhas = []
+        for p in d["projetos"]:
+            if p.get("automatico") and not (p.get("apelido") or p.get("palavras_chave")):
+                continue
+            linhas.append(" ; ".join([p.get("url") if p.get("tipo") == "pagina" else p.get("identificacao", ""),
+                                      p.get("apelido", ""), ", ".join(p.get("palavras_chave", []))]).rstrip(" ;"))
+        saida.append({"nome": d["nome"], "temas": ", ".join(d.get("temas", [])), "projetos": "\n".join(linhas)})
+    return {"deputados": saida, "alertas": cfg.get("alertas", PADRAO["alertas"]),
+            "sem_relacao": cfg.get("sem_relacao", [])}
+
+
+def salvar_config_da_tela(dados):
+    with TRAVA_CFG:
+        return _salvar_config(dados)
+
+
+def _salvar_config(dados):
+    cfg = carregar_config()
+    erros = []
+    for i, novo in enumerate(dados.get("deputados", [])[: len(cfg["deputados"])]):
+        dep = cfg["deputados"][i]
+        dep["temas"] = lista(novo.get("temas", ""))
+        listados = []
+        for linha in str(novo.get("projetos", "")).splitlines():
+            if not linha.strip():
+                continue
+            try:
+                listados.append(resolver_linha(linha))
+            except Exception as e:
+                erros.append("%s: %s" % (linha.split(";")[0].strip(), e))
+        chave_de = lambda p: ("c", p.get("id")) if p.get("tipo") == "camara" else ("u", p.get("url"))
+        por_chave = {chave_de(p): p for p in listados}
+        mantidos = []
+        for p in dep["projetos"]:
+            k = chave_de(p)
+            if k in por_chave:
+                p.update(apelido=por_chave[k]["apelido"], palavras_chave=por_chave[k]["palavras_chave"])
+                del por_chave[k]
+                mantidos.append(p)
+            elif p.get("automatico"):
+                p.update(apelido="", palavras_chave=[])
+                mantidos.append(p)
+        dep["projetos"] = mantidos + list(por_chave.values())
+    al = dados.get("alertas")
+    if isinstance(al, dict):
+        hora = lambda v, p: v if re.match(r"^\d{2}:\d{2}$", str(v)) else p
+        cfg["alertas"] = {"silencio": bool(al.get("silencio")), "som": bool(al.get("som")),
+                          "silencio_de": hora(al.get("silencio_de"), "22:00"), "silencio_ate": hora(al.get("silencio_ate"), "07:00")}
+    if isinstance(dados.get("sem_relacao"), list):  # o usuário pode desfazer correções
+        cfg["sem_relacao"] = [b for b in dados["sem_relacao"] if isinstance(b, dict)]
+    gravar_json(CONFIG, cfg)
+    return erros
+
+
+def importar_config(dados):
+    """Junta as configurações exportadas de outro computador com as deste."""
+    if not isinstance(dados, dict) or not isinstance(dados.get("deputados"), list):
+        raise ValueError("arquivo não parece ser de configurações do monitor")
+    with TRAVA_CFG:
+        cfg = carregar_config()
+        chave_de = lambda p: ("c", p.get("id")) if p.get("tipo") == "camara" else ("u", p.get("url"))
+        resumo = []
+        for novo in dados["deputados"]:
+            dep = next((d for d in cfg["deputados"] if norm(d["nome"]) == norm(novo.get("nome"))), None)
+            if not dep:
+                continue
+            dep["temas"] = [str(t) for t in novo.get("temas", []) if str(t).strip()] or dep.get("temas", [])
+            dep["id"] = dep.get("id") or novo.get("id")
+            existentes = {chave_de(p): p for p in dep["projetos"]}
+            n = 0
+            for p in novo.get("projetos", []):
+                if not isinstance(p, dict) or p.get("tipo") not in ("camara", "pagina"):
+                    continue
+                k = chave_de(p)
+                if k in existentes:
+                    if p.get("apelido") or p.get("palavras_chave"):
+                        existentes[k].update(apelido=p.get("apelido", ""), palavras_chave=p.get("palavras_chave", []))
+                        n += 1
+                elif not p.get("automatico"):
+                    dep["projetos"].append(p)
+                    n += 1
+            pl = lambda q, um, varios: "%d %s" % (q, um if q == 1 else varios)
+            resumo.append("%s: %s, %s" % (dep["nome"], pl(len(dep["temas"]), "tema", "temas"),
+                                          pl(n, "projeto ajustado", "projetos ajustados")))
+        if isinstance(dados.get("alertas"), dict):
+            cfg["alertas"] = dict(cfg.get("alertas", {}), **dados["alertas"])
+        vistos = {(b.get("deputado"), b.get("projeto"), b.get("motivo")) for b in cfg.get("sem_relacao", [])}
+        for b in dados.get("sem_relacao", []):
+            if isinstance(b, dict) and (b.get("deputado"), b.get("projeto"), b.get("motivo")) not in vistos:
+                cfg.setdefault("sem_relacao", []).append(b)
+        gravar_json(CONFIG, cfg)
+    return resumo
+
+
+def marcar(dados):
+    """Comentado / Ignorar / Não tem relação / Desfazer, feito no painel."""
+    acao, ch = dados.get("acao"), str(dados.get("chave") or "")
+    if acao == "sem_relacao":
+        b = {"deputado": dados.get("deputado"), "projeto": dados.get("projeto"), "motivo": dados.get("motivo") or "",
+             "titulo": dados.get("titulo") or "", "quando": agora_iso()}
+        with TRAVA_CFG:
+            cfg = carregar_config()
+            cfg.setdefault("sem_relacao", []).append(b)
+            gravar_json(CONFIG, cfg)
+    with TRAVA:
+        e = ler_json(ESTADO, {})
+        marcas = e.setdefault("marcas", {})
+        if acao in ("comentado", "ignorar"):
+            marcas[ch] = {"acao": acao, "quando": agora_iso()}
+        elif acao == "desfazer":
+            marcas.pop(ch, None)
+        elif acao == "sem_relacao":  # tira a ligação já, sem esperar a próxima verificação
+            for r in e.get("ranking", []):
+                t = r.get("deputados", {}).get(dados.get("deputado"))
+                if r.get("chave") != ch or not t:
+                    continue
+                t["projetos"] = [p for p in t["projetos"] if p.get("identificacao") != dados.get("projeto")]
+                if not t["projetos"]:
+                    t["nota"] = max(0, t["nota"] - 20)
+                    t["motivos"] = [m for m in t["motivos"] if m != "ligada a projeto"] or ["em alta, fora dos temas"]
+                r["max"] = max([v["nota"] for v in r["deputados"].values()] or [0])
+        limite = (datetime.now() - timedelta(days=7)).isoformat()
+        for k in [k for k, v in marcas.items() if v.get("quando", "") < limite]:
+            del marcas[k]
+        gravar_json(ESTADO, e)
+    return True
+
+
+def verificar_projetos(cfg, estado):
+    est = estado.setdefault("projetos", {})
+    hoje = datetime.now().strftime("%Y-%m-%d")
+    buscas_hist = 0  # limita as consultas de histórico por verificação (o resto vem nas próximas)
+    for dep in cfg["deputados"]:
+        identificar(dep)
+        descobrir(cfg, estado, dep)
+        andaram = 0
+        for p in dep["projetos"]:
+            k = chave(dep, p)
+            ant = est.get(k)
+            # arquivados / já virou lei: basta conferir uma vez por dia
+            if ant and re.search(r"arquivad|transformad", norm(ant.get("situacao", ""))) and ant.get("verificado_em", "")[:10] == hoje:
+                continue
+            try:
+                s = situacao(p)
+            except Exception as e:
+                log("ERRO ao consultar %s: %s" % (p.get("identificacao") or p.get("url"), e))
+                continue
+            if s.get("ementa"):
+                p["ementa"] = s["ementa"]
+            mudou = ant is not None and ant.get("assinatura") != s["assinatura"]
+            novidade = ""
+            if mudou and p.get("tipo") != "camara":
+                antigas = set((ant.get("texto") or "").split("\n"))
+                novas = [l for l in s["texto"].split("\n") if l not in antigas][:4]
+                novidade = " · ".join(x[:150] for x in novas)
+                s["tramitacao"] = novidade or "Página do projeto atualizada"
+            hist = {k2: (ant or {}).get(k2) for k2 in ("historico", "etapa", "arquivado", "virou_lei") if (ant or {}).get(k2) is not None}
+            if p.get("tipo") == "camara" and (mudou or "historico" not in hist) and buscas_hist < 40:
+                buscas_hist += 1
+                try:
+                    trams = tramitacoes(p["id"])
+                    hist = dict(etapa(trams, s.get("situacao", "")), historico=historico_de(trams))
+                except Exception as e:
+                    log("ERRO no histórico de %s: %s" % (p.get("identificacao"), e))
+            est[k] = dict(s, **hist)
+            est[k].update(deputado=dep["nome"], identificacao=p.get("identificacao") or p.get("apelido") or p.get("url"),
+                          apelido=p.get("apelido", ""), verificado_em=agora_iso(),
+                          mudou_em=agora_iso() if mudou else (ant or {}).get("mudou_em", ""))
+            if p.get("tipo") == "camara":
+                est[k]["pid"] = p["id"]
+            if mudou:
+                andaram += 1
+                partes = [x for x in [s["tramitacao"], s["situacao"] and "Situação: " + s["situacao"],
+                                      s["orgao"] and "Órgão: " + s["orgao"], s["despacho"]] if x]
+                notificar(cfg, estado, "andou", dep["nome"],
+                          "Projeto andou: %s%s" % (est[k]["identificacao"], " (%s)" % p["apelido"] if p.get("apelido") else ""),
+                          " · ".join(partes)[:500], s["link"])
+        log("%s: %d projetos verificados, %d andaram" % (dep["nome"], len(dep["projetos"]), andaram))
+    juntar_config(cfg)
+
+
+def verificar_agenda(cfg, estado):
+    """Pauta da semana: avisa quando um projeto deles entra na pauta de uma comissão ou do plenário."""
+    agora = datetime.now()
+    if estado.get("agenda_em", "") > (agora - timedelta(hours=6)).isoformat():
+        return
+    meus = {}
+    for dep in cfg["deputados"]:
+        for p in dep["projetos"]:
+            if p.get("tipo") == "camara" and p.get("id"):
+                meus.setdefault(p["id"], []).append((dep["nome"], p))
+    if not meus:
+        return
+    url = "%s/eventos?%s" % (CAMARA_API, urllib.parse.urlencode({
+        "dataInicio": agora.strftime("%Y-%m-%d"), "dataFim": (agora + timedelta(days=7)).strftime("%Y-%m-%d"),
+        "itens": 100, "ordem": "ASC", "ordenarPor": "dataHoraInicio"}))
+    eventos, paginas = [], 0
+    while url and paginas < 10:
+        r = http_json(url)
+        eventos += r.get("dados", [])
+        url = next((l["href"] for l in r.get("links", []) if l.get("rel") == "next"), None)
+        paginas += 1
+    agenda, consultas = [], 0
+    for ev in eventos:
+        if "deliberativ" not in norm(ev.get("descricaoTipo")) or "cancelad" in norm(ev.get("situacao")):
+            continue
+        if consultas >= 200:
+            break
+        consultas += 1
+        try:
+            pauta = http_json("%s/eventos/%s/pauta" % (CAMARA_API, ev["id"])).get("dados", [])
+        except Exception as e:
+            log("ERRO na pauta do evento %s: %s" % (ev.get("id"), e))
+            continue
+        orgao = ", ".join(o.get("sigla") or "" for o in ev.get("orgaos", []) if o.get("sigla")) or "Câmara"
+        nome_org = ", ".join(o.get("nome") or "" for o in ev.get("orgaos", []) if o.get("nome"))
+        for it in pauta:
+            ids = {(it.get("proposicao_") or {}).get("id"), (it.get("proposicaoRelacionada_") or {}).get("id")}
+            for pid in ids & set(meus):
+                for nome, p in meus[pid]:
+                    agenda.append({"evento": ev["id"], "pid": pid, "deputado": nome, "identificacao": p.get("identificacao"),
+                                   "apelido": p.get("apelido", ""), "ementa": p.get("ementa", ""), "data": ev.get("dataHoraInicio") or "",
+                                   "orgao": orgao, "nome_orgao": nome_org, "tipo": ev.get("descricaoTipo") or "",
+                                   "situacao": ev.get("situacao") or "", "local": (ev.get("localCamara") or {}).get("nome") or "",
+                                   "relator": (it.get("relator") or {}).get("nome") or "", "item": it.get("situacaoItem") or "",
+                                   "link": "https://www.camara.leg.br/evento-legislativo/%s" % ev["id"]})
+    agenda.sort(key=lambda a: a["data"])
+    avisadas = estado.setdefault("agenda_avisadas", {})
+    for a in agenda:
+        k = "%s|%s|%s" % (a["evento"], a["pid"], a["deputado"])
+        if k in avisadas:
+            continue
+        avisadas[k] = agora_iso()
+        try:
+            quando = datetime.fromisoformat(a["data"]).strftime("%d/%m às %Hh%M")
+        except Exception:
+            quando = a["data"]
+        notificar(cfg, estado, "agenda", a["deputado"], "Na pauta: %s%s" % (a["identificacao"], " (%s)" % a["apelido"] if a["apelido"] else ""),
+                  "%s · %s · %s%s" % (quando, a["orgao"], a["tipo"], " · Relator: " + a["relator"] if a["relator"] else ""), a["link"])
+    limite = (agora - timedelta(days=30)).isoformat()
+    for k in [k for k, v in avisadas.items() if v < limite]:
+        del avisadas[k]
+    estado["agenda"] = agenda
+    estado["agenda_em"] = agora_iso()
+    log("Agenda: %d eventos olhados, %d itens dos projetos na pauta" % (consultas, len(agenda)))
+
+
+def juntar_config(cfg):
+    """Grava ids, ementas e projetos descobertos sem apagar o que foi mudado na tela nesse meio tempo."""
+    with TRAVA_CFG:
+        atual = carregar_config()
+        for dep in atual["deputados"]:
+            velho = next((d for d in cfg["deputados"] if d["nome"] == dep["nome"]), None)
+            if not velho:
+                continue
+            dep["id"] = dep.get("id") or velho.get("id")
+            chave_de = lambda p: ("c", p.get("id")) if p.get("tipo") == "camara" else ("u", p.get("url"))
+            existentes = {chave_de(p): p for p in dep["projetos"]}
+            for p in velho["projetos"]:
+                k = chave_de(p)
+                if k in existentes:
+                    if p.get("ementa"):
+                        existentes[k]["ementa"] = p["ementa"]
+                elif p.get("automatico"):
+                    dep["projetos"].append(p)
+        gravar_json(CONFIG, atual)
+
+
+# ----------------------------------------------------------------------- Notícias
+def ler_rss(url, origem):
+    root = ET.fromstring(http_get(url))
+    itens = list(root.iter("item"))
+    saida = []
+    for pos, item in enumerate(itens):
+        titulo = html.unescape(item.findtext("title") or "").strip()
+        fonte = (item.findtext("source") or "").strip()
+        if fonte and titulo.endswith(" - " + fonte):
+            titulo = titulo[: -len(" - " + fonte)]
+        desc = item.findtext("description") or ""
+        try:
+            data = parsedate_to_datetime(item.findtext("pubDate"))
+            data = data if data.tzinfo else data.replace(tzinfo=timezone.utc)
+        except Exception:
+            data = None
+        saida.append({"titulo": titulo, "link": (item.findtext("link") or "").strip(), "fontes": {fonte} if fonte else set(),
+                      "texto": html.unescape(re.sub(r"<[^>]+>", " ", desc)), "data": data,
+                      "pos_rel": pos / max(1, len(itens)), "cobertura": max(1, desc.lower().count("<li")),
+                      "origens": {origem}, "canais": {"imprensa"}})
+    return saida
+
+
+def _sem_ns(tag):
+    return tag.split("}")[-1]
+
+
+def ler_trends(url, origem):
+    """Google Trends: o que os brasileiros estão buscando agora (com a notícia que explica a busca)."""
+    root = ET.fromstring(http_get(url))
+    itens = list(root.iter("item"))
+    saida = []
+    for pos, item in enumerate(itens):
+        campos = {}
+        noticias = []
+        for el in item.iter():
+            nome = _sem_ns(el.tag)
+            if nome == "news_item":
+                noticias.append({_sem_ns(x.tag): (x.text or "").strip() for x in el})
+            elif el.text and nome not in campos:
+                campos[nome] = el.text.strip()
+        termo = html.unescape(campos.get("title", ""))
+        if not termo:
+            continue
+        nt = noticias[0] if noticias else {}
+        trafego = re.sub(r"\D", "", campos.get("approx_traffic", "")) or "0"
+        trafego = int(trafego) * (1000 if "mil" in campos.get("approx_traffic", "").lower() else 1)
+        titulo = html.unescape(nt.get("news_item_title") or "")
+        try:
+            data = parsedate_to_datetime(campos.get("pubDate"))
+            data = data if data.tzinfo else data.replace(tzinfo=timezone.utc)
+        except Exception:
+            data = None
+        saida.append({"titulo": titulo or termo.capitalize(), "link": nt.get("news_item_url") or campos.get("link") or
+                      "https://trends.google.com/trending?geo=BR", "fontes": {"Buscas no Google"},
+                      "texto": termo, "data": data, "pos_rel": pos / max(1, len(itens)),
+                      "cobertura": 6 if trafego >= 100000 else 4 if trafego >= 10000 else 2 if trafego >= 1000 else 1,
+                      "origens": {origem}, "canais": {"redes"}, "busca": termo,
+                      "trafego": campos.get("approx_traffic", "")})
+    return saida
+
+
+def ler_reddit(url, origem):
+    """Reddit (Atom): discussões que citam os deputados."""
+    root = ET.fromstring(http_get(url))
+    entradas = [e for e in root.iter() if _sem_ns(e.tag) == "entry"]
+    saida = []
+    for pos, e in enumerate(entradas):
+        f = {_sem_ns(x.tag): x for x in e}
+        titulo = html.unescape((f["title"].text or "") if "title" in f else "").strip()
+        if not titulo or titulo.lower().startswith(("[meta]", "megathread", "discussão diária", "discussao diaria")):
+            continue
+        link = f["link"].get("href", "") if "link" in f else ""
+        try:
+            data = datetime.fromisoformat((f["updated"].text or "").replace("Z", "+00:00")) if "updated" in f else None
+        except Exception:
+            data = None
+        saida.append({"titulo": titulo, "link": link, "fontes": {"Reddit"}, "texto": "", "data": data,
+                      "pos_rel": pos / max(1, len(entradas)), "cobertura": 2, "origens": {origem}, "canais": {"redes"}})
+    return saida
+
+
+def coletar_noticias(cfg):
+    nc = cfg["noticias"]
+    feeds = []
+    if nc.get("usar_google_news", True):
+        feeds.append((GNEWS % ("", ""), "geral"))
+    if nc.get("buscar_por_nome", True):
+        for dep in cfg["deputados"]:
+            q = urllib.parse.urlencode({"q": '"%s" when:3d' % dep["nome"]}) + "&"
+            feeds.append((GNEWS % ("/search", q), dep["nome"]))
+    if nc.get("buscar_congresso", True):  # movimentações dentro do Congresso
+        q = urllib.parse.urlencode({"q": '"Câmara dos Deputados" OR Senado OR Congresso OR plenário when:1d'}) + "&"
+        feeds.append((GNEWS % ("/search", q), "Congresso"))
+    feeds += [(u, "geral") for u in nc.get("feeds_extras", [])]
+    # notícias sobre os temas de cada deputado
+    for dep in cfg["deputados"]:
+        for tema in dep.get("temas", [])[:6]:
+            q = urllib.parse.urlencode({"q": '"%s" when:1d' % tema}) + "&"
+            feeds.append((GNEWS % ("/search", q), "tema"))
+    if nc.get("usar_redes", True):  # redes: buscas em alta e discussões que citam os deputados
+        feeds.append(("https://trends.google.com/trending/rss?geo=BR", "redes"))
+        for dep in cfg["deputados"]:
+            q = urllib.parse.urlencode({"q": '"%s"' % dep["nome"], "sort": "new", "t": "week"})
+            feeds.append(("https://www.reddit.com/search.rss?" + q, dep["nome"]))
+    juntas = []
+    for url, origem in feeds:
+        try:
+            leitor = ler_trends if "trends.google" in url else ler_reddit if "reddit.com" in url else ler_rss
+            itens = leitor(url, origem)
+        except Exception as e:
+            log("ERRO ao ler notícias (%s): %s" % (origem, e))
+            continue
+        for it in itens:
+            it["tok"] = tokens(it["titulo"])
+            igual = next((j for j in juntas if it["tok"] and j["tok"] and
+                          len(it["tok"] & j["tok"]) / len(it["tok"] | j["tok"]) >= 0.5), None)
+            if igual:
+                igual["cobertura"] += it["cobertura"]
+                igual["fontes"] |= it["fontes"]
+                igual["origens"] |= it["origens"]
+                igual["canais"] |= it["canais"]
+                igual.setdefault("busca", it.get("busca"))
+                igual.setdefault("trafego", it.get("trafego"))
+                igual["pos_rel"] = min(igual["pos_rel"], it["pos_rel"])
+            else:
+                juntas.append(it)
+    return juntas
+
+
+def palavras_originais(texto, alvo):
+    vistos, saida = set(), []
+    for w in re.findall(r"\w{3,}", texto):
+        k = norm(w)
+        if k in alvo and k not in vistos:
+            vistos.add(k)
+            saida.append(w.lower())
+    return saida
+
+
+GENERICOS = set("""sao paulo rio janeiro estado estados brasil brasileiro brasileira brasileiros pais governo
+federal municipio municipios municipal uniao publico publica publicos publicas poder executivo legislativo camara
+deputados deputado senado congresso caso casos pessoa pessoas nacional dia dias mil milhoes bilhoes programa
+politica sistema servico servicos acao acoes medida medidas projeto projetos proposta norma normas regra regras
+geral sobre segunda primeira terceiro terca quarta quinta sexta sabado domingo hoje ontem semana mes meses
+confirma anuncia diz afirma defende pede quer faz fazer vai sera pode podem deve devem apos entre ainda""".split())
+
+
+def seq_significativa(texto):
+    return [w for w in re.findall(r"[a-z0-9]{3,}", norm(texto)) if w not in STOP and w not in GENERICOS]
+
+
+def expressoes(texto):
+    """Pares de palavras seguidas e significativas: 'merenda escolar', 'credito rural'..."""
+    ws = seq_significativa(texto)
+    return {(a, b) for a, b in zip(ws, ws[1:])}
+
+
+def ligacoes(dep, n):
+    texto = norm(n["titulo"] + " " + n["texto"])
+    titulo = n["titulo"]  # só o título: o resumo do Google traz manchetes de outras notícias
+    tok_t = set(seq_significativa(titulo))
+    exp_t = expressoes(titulo)
+    achados = []
+    for p in dep["projetos"]:
+        chaves = [k for k in p.get("palavras_chave", []) if contem(texto, k)]
+        ementa = p.get("ementa", "")
+        exp_c = exp_t & expressoes(ementa)
+        comuns = tok_t & set(seq_significativa(ementa))
+        if chaves or (exp_c and len(comuns) >= 2):
+            motivo = chaves or [" ".join(palavras_originais(titulo, set(e))) for e in sorted(exp_c)][:2]
+            ident = p.get("identificacao") or p.get("url")
+            bloq = dep.get("_bloqueio", ())
+            if all((norm(ident), norm(x).strip()) in bloq for x in motivo):
+                continue  # o usuário já disse que essas expressões não têm relação com esse projeto
+            achados.append({"identificacao": p.get("identificacao") or p.get("url"), "apelido": p.get("apelido", ""),
+                            "motivo": ", ".join(motivo),
+                            "link": link_camara(p["id"]) if p.get("tipo") == "camara" else p.get("url")})
+    return achados[:3]
+
+
+def termometro(dep, n, agora):
+    texto = norm(n["titulo"] + " " + n["texto"])
+    alta = 35 * (0.6 * (1 - n["pos_rel"]) + 0.4 * min(n["cobertura"], 6) / 6)
+    temas = [t for t in dep.get("temas", []) if contem(texto, t)]
+    projs = ligacoes(dep, n)
+    cita = contem(texto, dep["nome"]) or dep["nome"] in n["origens"]  # veio da busca exata pelo nome
+    horas = (agora - n["data"]).total_seconds() / 3600 if n.get("data") else 24
+    frescor = 10 if horas <= 6 else 6 if horas <= 24 else 2
+    nota = alta + min(25, 13 * len(temas)) + (20 if projs else 0) + (10 if cita else 0) + frescor
+    nota -= 15 if n["delicada"] else 0
+    motivos = []
+    if projs:
+        motivos.append("ligada a projeto")
+    if cita:
+        motivos.append("cita %s" % dep["nome"])
+    if temas:
+        motivos.append("temas: " + ", ".join(temas))
+    if not motivos:
+        motivos.append("em alta, fora dos temas")
+    return {"nota": max(0, min(100, round(nota))), "temas": temas, "projetos": projs, "cita": bool(cita), "motivos": motivos}
+
+
+ASSUNTOS = [
+    ("Congresso", ["camara", "senado", "congresso", "deputad", "senador", "plenario", "votacao", "vota ", "votar",
+                   "pec ", "projeto de lei", "cpi", "comissao", "relator", "bancada", "lider do", "presidente da camara"]),
+    ("Governo", ["lula", "planalto", "ministro", "ministerio", "governo federal", "presidente da republica", "esplanada"]),
+    ("Justiça", ["stf", "supremo", "tse", "stj", "moraes", "dino", "justica", "tribunal", "julgamento", "pgr"]),
+    ("Economia", ["economia", "pib", "inflacao", "juros", "selic", "dolar", "imposto", "tribut", "mercado", "bolsa",
+                  "emprego", "salario", "orcamento", "fiscal", "receita"]),
+    ("Saúde", ["saude", "sus", "hospital", "vacina", "doenca", "mpox", "dengue", "medic", "epidemia", "anvisa"]),
+    ("Educação", ["educacao", "escola", "universidade", "enem", "professor", "ensino", "creche", "aluno", "merenda"]),
+    ("Segurança", ["seguranca", "policia", "crime", "violencia", "preso", "prisao", "operacao", "faccao", "homicidio"]),
+    ("Agro", ["agro", "safra", "rural", "agricult", "pecuaria", "produtor", "colheita", "soja", "milho"]),
+    ("Esportes", ["futebol", "campeonato", "copa ", "jogo", "time ", "gol ", "selecao", "olimpi"]),
+]
+
+
+def assuntos(n):
+    t = " " + norm(n["titulo"]) + " "
+    achados = [nome for nome, chaves in ASSUNTOS if any(k in t for k in chaves)]
+    if "Congresso" in n.get("origens", set()) and "Congresso" not in achados:
+        achados.insert(0, "Congresso")
+    return achados
+
+
+def tendencias(ranking, estado):
+    """Compara com a verificação anterior: 'nova' (acabou de aparecer) ou 'subindo' (ganhou força).
+    O selo 'subindo' fica por 1 hora depois da última alta."""
+    hist = estado.setdefault("historico_noticias", {})
+    primeira = not hist
+    agora = agora_iso()
+    uma_hora = (datetime.now() - timedelta(hours=1)).isoformat()
+    for pos, r in enumerate(ranking):
+        h = hist.get(r["chave"])
+        if h is None:
+            tend, alta = ("" if primeira else "nova"), ""
+        elif r["cobertura"] > h["cob"] or pos < h["pos"] - 1 or r["max"] > h["max"] + 4:
+            tend, alta = "subindo", agora
+        elif h.get("alta", "") > uma_hora:
+            tend, alta = "subindo", h["alta"]
+        else:
+            tend, alta = "", h.get("alta", "")
+        r["tendencia"] = tend
+        forca = r["max"] + 5 * min(r["cobertura"], 10)  # nota + cobertura: o "tamanho" do assunto
+        serie = list((h or {}).get("s", []))
+        if serie and serie[-1][0] > (datetime.now() - timedelta(minutes=25)).isoformat():
+            serie[-1] = [serie[-1][0], forca]
+        else:
+            serie.append([agora, forca])
+        serie = serie[-48:]
+        r["serie"] = serie
+        hist[r["chave"]] = {"cob": r["cobertura"], "pos": pos, "max": r["max"], "alta": alta, "s": serie,
+                            "visto": (h or {}).get("visto", agora), "ultimo": agora}
+    limite = (datetime.now() - timedelta(days=3)).isoformat()
+    for k in [k for k, v in hist.items() if v.get("ultimo", "") < limite]:
+        del hist[k]
+
+
+def verificar_noticias(cfg, estado):
+    agora = datetime.now(timezone.utc)
+    for dep in cfg["deputados"]:
+        dep["_bloqueio"] = {(norm(b.get("projeto")), norm(x).strip()) for b in cfg.get("sem_relacao", [])
+                            if b.get("deputado") == dep["nome"] for x in str(b.get("motivo") or "").split(",") if x.strip()}
+    ranking = []
+    for n in coletar_noticias(cfg):
+        n["delicada"] = any(w in norm(n["titulo"] + " " + n["texto"]) for w in DELICADAS)
+        por = {dep["nome"]: termometro(dep, n, agora) for dep in cfg["deputados"]}
+        # foco: só entra o que envolve o Baleia Rossi ou a Marussa Boldrin
+        if not any(t["cita"] or t["projetos"] or t["temas"] for t in por.values()):
+            continue
+        ranking.append({"titulo": n["titulo"], "link": n["link"], "fontes": sorted(n["fontes"])[:4],
+                        "data": n["data"].isoformat() if n.get("data") else "", "delicada": n["delicada"],
+                        "chave": hashlib.sha1(" ".join(sorted(n["tok"])).encode()).hexdigest()[:12],
+                        "deputados": por, "max": max([v["nota"] for v in por.values()] or [0]),
+                        "assuntos": assuntos(n), "cobertura": n["cobertura"], "canais": sorted(n["canais"]),
+                        "busca": n.get("busca") or "", "trafego": n.get("trafego") or ""})
+    ranking.sort(key=lambda r: r["max"], reverse=True)
+    topo = ranking[: max(40, int(cfg["noticias"].get("tamanho_ranking", 40)))]
+    extras = [r for r in ranking if "redes" in r["canais"]][:12] + [r for r in ranking if "Congresso" in r["assuntos"]][:12]
+    ranking = topo + [r for i, r in enumerate(extras) if r not in topo and r not in extras[:i]]
+    ranking.sort(key=lambda r: r["max"], reverse=True)
+    tendencias(ranking, estado)
+    alertadas = estado.setdefault("alertadas", {})
+    limite = (datetime.now() - timedelta(days=7)).isoformat()
+    for k in [k for k, v in alertadas.items() if v < limite]:
+        del alertadas[k]
+    for r in ranking:
+        for dep, t in r["deputados"].items():
+            for p in t["projetos"]:
+                k = "%s|%s|%s" % (dep, p["identificacao"], r["chave"])
+                if k not in alertadas:
+                    alertadas[k] = agora_iso()
+                    notificar(cfg, estado, "noticia", dep, "Notícia em alta ligada ao %s%s" % (
+                        p["identificacao"], " (%s)" % p["apelido"] if p["apelido"] else ""),
+                        "%s — termômetro %d/100 · ligação: %s" % (r["titulo"], t["nota"], p["motivo"]), r["link"])
+    estado["ranking"] = ranking
+    estado["noticias_em"] = agora_iso()
+    log("Notícias: %d no ranking" % len(ranking))
+
+
+# ------------------------------------------------------------- Atualização
+def versao_tupla(v):
+    return tuple(int(x) for x in re.findall(r"\d+", str(v))[:3]) or (0,)
+
+
+def pode_instalar():
+    """Só o programa instalado no Windows (com o Python que vem junto) se atualiza sozinho."""
+    return os.name == "nt" and os.path.exists(os.path.join(BASE, "python", "pythonw.exe"))
+
+
+def procurar_atualizacao(estado, forcar=False):
+    if not re.match(r"^[\w.-]+/[\w.-]+$", REPO_ATUALIZACAO):
+        return None
+    if not forcar and estado.get("atualizacao_em", "") > (datetime.now() - timedelta(hours=6)).isoformat():
+        return estado.get("atualizacao")
+    estado["atualizacao_em"] = agora_iso()
+    r = json.loads(http_get("https://api.github.com/repos/%s/releases/latest" % REPO_ATUALIZACAO,
+                            accept="application/vnd.github+json").decode("utf-8"))
+    versao = (r.get("tag_name") or "").lstrip("vV")
+    exe = next((a for a in r.get("assets", []) if a.get("name", "").lower().endswith(".exe")), None)
+    sha = re.search(r"sha256[:\s`]*([0-9a-fA-F]{64})", r.get("body") or "")
+    if exe and sha and versao_tupla(versao) > versao_tupla(VERSAO):
+        estado["atualizacao"] = {"versao": versao, "notas": re.sub(r"(?im)^.*sha256.*$", "", r.get("body") or "").strip()[:1500],
+                                 "url": exe["browser_download_url"], "sha256": sha.group(1).lower(),
+                                 "publicada": r.get("published_at") or ""}
+        log("Atualização disponível: versão %s" % versao)
+    else:
+        estado.pop("atualizacao", None)
+    return estado.get("atualizacao")
+
+
+def instalar_atualizacao(info):
+    """Baixa o instalador novo, confere a assinatura SHA-256 e roda em modo silencioso na mesma pasta.
+    O instalador desliga este monitor, troca os arquivos e liga o monitor de novo."""
+    if not pode_instalar():
+        raise RuntimeError("a atualização automática só funciona no programa instalado no Windows")
+    dados = http_get(info["url"], timeout=180)
+    if hashlib.sha256(dados).hexdigest() != info["sha256"]:
+        raise RuntimeError("o arquivo baixado não confere com a versão publicada; atualização cancelada")
+    pasta = os.path.join(DADOS, "atualizacao")
+    os.makedirs(pasta, exist_ok=True)
+    exe = os.path.join(pasta, "Instalar-%s.exe" % info["versao"])
+    with open(exe, "wb") as f:
+        f.write(dados)
+    log("Instalando a versão %s..." % info["versao"])
+    flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+    subprocess.Popen([exe, "/S", "/D=" + BASE], creationflags=flags, close_fds=True)  # /D precisa ser o último
+
+
+def verificar_atualizacao(cfg, estado):
+    info = procurar_atualizacao(estado)
+    if info and cfg.get("atualizacao", {}).get("automatica", True) and pode_instalar():
+        if estado.get("atualizacao_tentada") == info["versao"]:
+            return  # já tentou esta versão: não fica tentando em loop
+        estado["atualizacao_tentada"] = info["versao"]
+        instalar_atualizacao(info)
+
+
+# --------------------------------------------------------------------- Ciclo
+def ciclo():
+    if RODANDO.is_set():
+        return
+    RODANDO.set()
+    try:
+        cfg = carregar_config()
+        with TRAVA:
+            estado = ler_json(ESTADO, {})
+        for passo in (verificar_projetos, verificar_agenda, verificar_noticias, verificar_atualizacao):
+            try:
+                passo(cfg, estado)
+            except Exception as e:
+                log("ERRO em %s: %s" % (passo.__name__, e))
+            with TRAVA:  # junta com o que o painel marcou como lido nesse meio tempo
+                atual = ler_json(ESTADO, {})
+                lidas = {n["id"] for n in atual.get("notificacoes", []) if n.get("lida")}
+                for n in estado.get("notificacoes", []):
+                    n["lida"] = n["lida"] or n["id"] in lidas
+                estado["marcas"] = atual.get("marcas", {})  # marcações feitas no painel durante a verificação
+                estado["atualizado_em"] = agora_iso()
+                gravar_json(ESTADO, estado)
+    finally:
+        RODANDO.clear()
+
+
+def dados_painel():
+    cfg = carregar_config()
+    with TRAVA:
+        e = ler_json(ESTADO, {})
+    projetos = list(e.get("projetos", {}).values())
+    for p in projetos:
+        p.pop("texto", None)
+        p.pop("assinatura", None)
+    return {"deputados": [{"nome": d["nome"], "temas": d.get("temas", []), "encontrado": bool(d.get("id"))} for d in cfg["deputados"]],
+            "projetos": projetos, "ranking": e.get("ranking", []), "notificacoes": e.get("notificacoes", [])[:150],
+            "agenda": e.get("agenda", []), "atualizacao": e.get("atualizacao") if versao_tupla((e.get("atualizacao") or {}).get("versao")) > versao_tupla(VERSAO) else None, "auto_atualizar": pode_instalar(), "marcas": e.get("marcas", {}), "alertas": cfg.get("alertas", PADRAO["alertas"]),
+            "atualizado_em": e.get("atualizado_em", ""), "noticias_em": e.get("noticias_em", ""),
+            "rodando": RODANDO.is_set(), "intervalo_minutos": cfg.get("intervalo_minutos", 30), "versao": VERSAO}
+
+
+FOTOS = os.path.join(DADOS, "fotos")
+TIPOS_IMG = {b"\xff\xd8\xff": "image/jpeg", b"\x89PNG": "image/png", b"RIFF": "image/webp"}
+
+
+def tipo_img(dados):
+    return next((t for m, t in TIPOS_IMG.items() if dados.startswith(m)), None)
+
+
+def foto(n):
+    """Foto do deputado n: a escolhida pelo usuário ou a oficial (baixada uma vez e guardada)."""
+    cfg = carregar_config()
+    if not 0 <= n < len(cfg["deputados"]):
+        return None
+    os.makedirs(FOTOS, exist_ok=True)
+    for nome in ("escolhida_%d" % n, "oficial_%d" % n):
+        c = os.path.join(FOTOS, nome)
+        if os.path.exists(c):
+            with open(c, "rb") as f:
+                return f.read()
+    dep = cfg["deputados"][n]
+    if not dep.get("id"):
+        return None
+    try:
+        dados = http_get("https://www.camara.leg.br/internet/deputado/bandep/%s.jpg" % dep["id"])
+        if tipo_img(dados):
+            with open(os.path.join(FOTOS, "oficial_%d" % n), "wb") as f:
+                f.write(dados)
+            return dados
+    except Exception as e:
+        log("Foto de %s indisponível: %s" % (dep["nome"], e))
+    return None
+
+
+class Painel(BaseHTTPRequestHandler):
+    def _env(self, corpo, tipo="application/json; charset=utf-8", status=200):
+        self.send_response(status)
+        self.send_header("Content-Type", tipo)
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(corpo)
+
+    def do_GET(self):
+        if self.path in ("/", "/index.html"):
+            with open(PAINEL, "rb") as f:
+                return self._env(f.read(), "text/html; charset=utf-8")
+        if self.path.startswith("/api/config"):
+            return self._env(json.dumps(config_para_tela(), ensure_ascii=False).encode())
+        if self.path.startswith("/api/exportar"):
+            with TRAVA_CFG:
+                cfg = carregar_config()
+            for d in cfg["deputados"]:  # leva só o que foi configurado à mão (os de autoria entram sozinhos)
+                d["projetos"] = [p for p in d["projetos"] if not p.get("automatico") or p.get("apelido") or p.get("palavras_chave")]
+            corpo = json.dumps(dict(cfg, exportado_em=agora_iso(), versao=VERSAO), ensure_ascii=False, indent=1).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Disposition", 'attachment; filename="configuracoes-termometro.json"')
+            self.end_headers()
+            return self.wfile.write(corpo)
+        if self.path.startswith("/api/dados"):
+            return self._env(json.dumps(dados_painel(), ensure_ascii=False).encode())
+        m = re.match(r"/api/foto/(\d+)", self.path)
+        if m:
+            dados = foto(int(m.group(1)))
+            return self._env(dados, tipo_img(dados)) if dados else self._env(b"{}", status=404)
+        self._env(b"{}", status=404)
+
+    def do_POST(self):
+        if self.path == "/api/atualizar":
+            threading.Thread(target=ciclo, daemon=True).start()
+            return self._env(b'{"ok":true}')
+        if self.path == "/api/config":
+            tam = min(int(self.headers.get("Content-Length") or 0), 1024 * 1024)
+            try:
+                erros = salvar_config_da_tela(json.loads(self.rfile.read(tam).decode("utf-8")))
+            except Exception as e:
+                erros = ["Não foi possível salvar: %s" % e]
+            threading.Thread(target=ciclo, daemon=True).start()
+            return self._env(json.dumps({"ok": not erros, "erros": erros}, ensure_ascii=False).encode())
+        if self.path in ("/api/marcar", "/api/importar"):
+            tam = min(int(self.headers.get("Content-Length") or 0), 2 * 1024 * 1024)
+            try:
+                corpo = json.loads(self.rfile.read(tam).decode("utf-8-sig"))
+                if self.path == "/api/marcar":
+                    marcar(corpo)
+                    return self._env(b'{"ok":true}')
+                resumo = importar_config(corpo)
+                threading.Thread(target=ciclo, daemon=True).start()
+                return self._env(json.dumps({"ok": True, "resumo": resumo}, ensure_ascii=False).encode())
+            except Exception as e:
+                return self._env(json.dumps({"ok": False, "erro": str(e)}, ensure_ascii=False).encode(), status=400)
+        if self.path in ("/api/procurar-atualizacao", "/api/instalar-atualizacao"):
+            try:
+                with TRAVA:
+                    e = ler_json(ESTADO, {})
+                    info = procurar_atualizacao(e, forcar=True)
+                    gravar_json(ESTADO, e)
+                if info and self.path.endswith("instalar-atualizacao"):
+                    instalar_atualizacao(info)
+                return self._env(json.dumps({"ok": True, "atualizacao": info, "versao": VERSAO}, ensure_ascii=False).encode())
+            except Exception as ex:
+                return self._env(json.dumps({"ok": False, "erro": str(ex)}, ensure_ascii=False).encode(), status=500)
+        if self.path == "/api/lidas":
+            with TRAVA:
+                e = ler_json(ESTADO, {})
+                for n in e.get("notificacoes", []):
+                    n["lida"] = True
+                gravar_json(ESTADO, e)
+            return self._env(b'{"ok":true}')
+        m = re.match(r"/api/foto/(\d+)", self.path)
+        if m:  # o usuário escolheu uma foto (corpo vazio = voltar para a oficial)
+            n = int(m.group(1))
+            tam = int(self.headers.get("Content-Length") or 0)
+            if tam > 6 * 1024 * 1024:
+                return self._env(b'{"erro":"foto grande demais"}', status=413)
+            dados = self.rfile.read(tam) if tam else b""
+            os.makedirs(FOTOS, exist_ok=True)
+            destino = os.path.join(FOTOS, "escolhida_%d" % n)
+            if not dados:
+                if os.path.exists(destino):
+                    os.remove(destino)
+                return self._env(b'{"ok":true}')
+            if not tipo_img(dados):
+                return self._env(b'{"erro":"arquivo nao e uma imagem"}', status=400)
+            with open(destino, "wb") as f:
+                f.write(dados)
+            return self._env(b'{"ok":true}')
+        self._env(b"{}", status=404)
+
+    def log_message(self, *a):
+        pass
+
+
+def porta_ocupada(porta):
+    with socket.socket() as s:
+        return s.connect_ex(("127.0.0.1", porta)) == 0
+
+
+def painel(abrir=True):
+    cfg = carregar_config()
+    porta = int(cfg.get("porta", 8765))
+    url = "http://localhost:%d/" % porta
+    if porta_ocupada(porta):  # já está rodando: só abre a tela
+        if abrir:
+            webbrowser.open(url)
+        return
+    srv = ThreadingHTTPServer(("127.0.0.1", porta), Painel)
+
+    def laco():
+        while True:
+            ciclo()
+            time.sleep(60 * int(carregar_config().get("intervalo_minutos", 30)))
+    threading.Thread(target=laco, daemon=True).start()
+    log("Painel no ar em %s" % url)
+    if abrir:
+        threading.Timer(1.0, lambda: webbrowser.open(url)).start()
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+
+
+# ------------------------------------------------------------------ Configuração
+def perguntar(texto, padrao=""):
+    r = input("%s%s: " % (texto, " [%s]" % padrao if padrao else "")).strip()
+    return r or padrao
+
+
+def lista(t):
+    return [x.strip() for x in re.split(r"[;,]", t) if x.strip()]
+
+
+def configurar():
+    cfg = carregar_config()
+    print("\n=== Monitor de Mandatos — configuração ===\n(Enter mantém o valor entre colchetes)")
+    for dep in cfg["deputados"]:
+        print("\n────────── %s ──────────" % dep["nome"])
+        dep["nome"] = perguntar("Nome", dep["nome"])
+        print("Procurando na Câmara dos Deputados...")
+        try:
+            achados = buscar_deputado(dep["nome"])
+        except Exception as e:
+            achados = []
+            print("  ✖ não consegui consultar a Câmara agora (%s). Rode 'configurar' de novo depois." % e)
+        if achados:
+            esc = achados[0]
+            if len(achados) > 1:
+                for i, d in enumerate(achados, 1):
+                    print("  %d) %s (%s-%s)" % (i, d["nome"], d.get("siglaPartido"), d.get("siglaUf")))
+                esc = achados[int(perguntar("Qual?", "1")) - 1]
+            dep["id"] = esc["id"]
+            print("  ✔ %s (%s-%s) — confira se é a pessoa certa" % (esc["nome"], esc.get("siglaPartido"), esc.get("siglaUf")))
+            dep["auto"] = not perguntar("Acompanhar automaticamente todos os projetos de autoria (PL, PLP, PEC, PDL)? (s/n)",
+                                        "s" if dep.get("auto", True) else "n").lower().startswith("n")
+        dep["temas"] = lista(perguntar("Temas/bandeiras, separados por vírgula", ", ".join(dep.get("temas", []))))
+        print("Outros projetos para acompanhar ou apelidos para os de autoria (em branco termina).\n"
+              "  Câmara: PL 1234/2023   ·   outra casa (Senado etc.): cole o link da página")
+        while True:
+            ident = perguntar("Projeto")
+            if not ident:
+                break
+            apelido = perguntar("  Apelido")
+            chaves = lista(perguntar("  Palavras-chave para ligar com notícias"))
+            if ident.lower().startswith("http"):
+                dep["projetos"].append({"tipo": "pagina", "url": ident, "identificacao": apelido or ident,
+                                        "apelido": apelido, "palavras_chave": chaves})
+                print("  ✔ adicionado")
+                continue
+            try:
+                pid, ok, ementa = resolver_camara(ident)
+                ja = next((p for p in dep["projetos"] if p.get("id") == pid), None)
+                if ja:
+                    ja.update(apelido=apelido or ja.get("apelido", ""), palavras_chave=chaves or ja.get("palavras_chave", []))
+                else:
+                    dep["projetos"].append({"tipo": "camara", "id": pid, "identificacao": ok, "apelido": apelido,
+                                            "palavras_chave": chaves, "ementa": ementa})
+                print("  ✔ ok")
+            except Exception as e:
+                print("  ✖", e)
+    gravar_json(CONFIG, cfg)
+    print("\n✔ Configuração salva.")
+
+
+def main():
+    for s in (sys.stdout, sys.stderr):
+        try:
+            s.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
+    ap = argparse.ArgumentParser(description="Monitor de Mandatos " + VERSAO)
+    sub = ap.add_subparsers(dest="cmd")
+    p = sub.add_parser("painel")
+    p.add_argument("--sem-navegador", action="store_true")
+    sub.add_parser("configurar")
+    sub.add_parser("verificar")
+    a = ap.parse_args()
+    if a.cmd == "configurar":
+        configurar()
+    elif a.cmd == "verificar":
+        ciclo()
+    else:
+        painel(abrir=not getattr(a, "sem_navegador", False))
+
+
+if __name__ == "__main__":
+    main()

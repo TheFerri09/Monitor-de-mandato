@@ -1,0 +1,58 @@
+﻿TERMÔMETRO DO BALEIA-MARUSSA
+============================
+
+COMO ABRIR
+  Dê dois cliques no atalho "Termômetro Baleia-Marussa" na Área de Trabalho.
+  A tela abre no navegador. O monitor também liga sozinho quando o Windows inicia.
+
+O QUE A TELA MOSTRA
+  - Perfis do Baleia Rossi e da Marussa Boldrin, com foto.
+    Para trocar a foto, clique no botão da câmera no avatar.
+  - Pauta do dia e ranking das notícias em alta.
+  - Termômetro de 0 a 100 de cada deputado em cada notícia:
+      vermelho = ótima para comentar
+      amarelo  = vale avaliar
+      cinza    = baixa prioridade
+  - Etiqueta vermelha quando a notícia tem ligação com um projeto de um dos dois.
+  - Avisos na hora quando um projeto anda, quando sai notícia ligada a projeto
+    e quando um projeto novo é apresentado.
+    Para receber também a notificação do computador, clique em "Ativar alertas".
+  - Abas Tudo, Imprensa, Picos, Congresso e Redes, com os selos "Subindo" e "Nova"
+    e um gráfico pequeno que mostra se o assunto está subindo ou caindo.
+  - Em cada notícia:
+      WhatsApp     manda a notícia com o termômetro para quem você escolher
+      Comentado    tira a notícia do ranking (veja de novo em "Ocultas")
+      Ignorar      tira a notícia do ranking
+      X no projeto "não tem relação": o programa não volta a fazer essa ligação
+  - Agenda da semana: avisa quando um projeto deles entra na pauta de uma
+    comissão ou do plenário.
+  - Projetos com a etapa em que estão (Apresentado, Comissões, Plenário,
+    Senado, Sanção) e o histórico das movimentações.
+  - "Resumo do dia": top 5 pautas, projetos que andaram e a pauta, para baixar
+    como imagem, copiar ou mandar no WhatsApp.
+
+CONFIGURAÇÕES
+  Clique em "Configurações" no alto da tela para informar os temas de cada
+  deputado. Os temas alimentam o termômetro.
+  Lá também dá para colocar apelidos e palavras-chave nos projetos.
+  Também lá:
+    Alertas      som e horário de silêncio (sem som e sem notificação à noite)
+    Correções    as ligações marcadas como "não tem relação", para desfazer
+    Exportar / Importar configurações: monte tudo uma vez e mande o arquivo
+                 para o outro computador.
+
+ATUALIZAÇÕES
+  O programa se atualiza sozinho. A cada 6 horas ele procura uma versão nova
+  no GitHub (TheFerri09/Monitor-de-mandato), confere o arquivo e instala na
+  mesma pasta. Temas, fotos e configurações são mantidos.
+  Para procurar na hora, use "Procurar atualização", no fim da tela.
+
+ONDE FICA CADA COISA (nesta pasta)
+  config.json     temas e projetos
+  dados\          situação dos projetos, avisos, fotos e histórico (monitor.log)
+  python\         o Python que o programa usa (não mexa)
+
+  Não mova nem renomeie esta pasta.
+
+PARA DESINSTALAR
+  Use "Desinstalar.exe", nesta pasta. Os dados (config.json e dados\) são mantidos.
