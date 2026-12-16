@@ -2,7 +2,7 @@
 
 ## ⬇️ Baixar o programa
 
-Escolha o seu computador. Os links sempre baixam a versão mais nova. Versão atual: **2.5.1**
+Escolha o seu computador. Os links sempre baixam a versão mais nova. Versão atual: **2.6.0**
 
 | | Computador | Download | Como instalar |
 |---|---|---|---|
@@ -19,6 +19,10 @@ Painel para Windows e Mac que acompanha o deputado federal **Baleia Rossi** e a 
 - aviso quando uma notícia tem ligação com um projeto deles;
 - acompanhamento dos projetos, com aviso na hora quando um projeto anda, etapa (Apresentado → Comissões → Plenário → Senado → Sanção) e histórico;
 - agenda da semana (projetos deles na pauta), resumo do dia para mandar no WhatsApp, alertas com horário de silêncio;
+- acompanhamento no **Senado** quando o projeto sai da Câmara, até a sanção;
+- **votações nominais** no plenário (como cada um votou), **discursos** e **participação** nas votações;
+- outros parlamentares citados nas mesmas notícias;
+- **relatório da semana** (imagem, texto para WhatsApp ou PDF), **modo TV** e painel de **desempenho** (pautas boas × comentadas);
 - atualização automática a partir das versões publicadas neste repositório.
 
 ## Instalar

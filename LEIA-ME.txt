@@ -47,6 +47,14 @@ ATUALIZAÇÕES
   mesma pasta. Temas, fotos e configurações são mantidos.
   Para procurar na hora, use "Procurar atualização", no fim da tela.
 
+NOVIDADES DA VERSÃO 2.6
+  - Senado: quando um projeto vai para o Senado, o programa acompanha lá também.
+  - "No plenário": como o Baleia e a Marussa votaram, discursos e participação.
+  - Notícias mostram outros parlamentares que aparecem no mesmo assunto.
+  - "Resumo e relatório": opção Hoje ou Semana, com imagem, texto e PDF.
+  - "Modo TV": tela cheia que troca sozinha (Esc para sair).
+  - "Desempenho": pautas boas que apareceram e quantas foram comentadas.
+
 ONDE FICA CADA COISA (nesta pasta)
   config.json     temas e projetos
   dados\          situação dos projetos, avisos, fotos e histórico (monitor.log)

@@ -38,7 +38,7 @@ from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSAO = "2.5.1"
+VERSAO = "2.6.0"
 REPO_ATUALIZACAO = "TheFerri09/Monitor-de-mandato"  # repositório no GitHub onde ficam as versões novas
 BASE = os.path.dirname(os.path.abspath(__file__))
 CONFIG = os.environ.get("MONITOR_CONFIG", os.path.join(BASE, "config.json"))
@@ -323,6 +323,99 @@ def historico_de(trams):
     return saida
 
 
+# ------------------------------------------------------------------ Senado
+SENADO_API = "https://legis.senado.leg.br/dadosabertos"
+DATA_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})")
+
+
+def xml_para_dict(el):
+    filhos = list(el)
+    if not filhos:
+        return (el.text or "").strip()
+    d = {}
+    for f in filhos:
+        d.setdefault(_sem_ns(f.tag), []).append(xml_para_dict(f))
+    return {k: v[0] if len(v) == 1 else v for k, v in d.items()}
+
+
+def senado_get(caminho):
+    """Lê a API do Senado (JSON ou XML) e devolve dicionários/listas."""
+    bruto = http_get(SENADO_API + caminho, accept="application/json").decode("utf-8", "replace").strip()
+    if bruto.startswith(("{", "[")):
+        return json.loads(bruto)
+    return xml_para_dict(ET.fromstring(bruto))
+
+
+def percorrer(o):
+    if isinstance(o, dict):
+        yield o
+        for v in o.values():
+            yield from percorrer(v)
+    elif isinstance(o, list):
+        for v in o:
+            yield from percorrer(v)
+
+
+def eventos_senado(dados):
+    """Acha os andamentos em qualquer formato: dicionários com uma data e uma descrição."""
+    vistos, saida = set(), []
+    for d in percorrer(dados):
+        data = next((str(v) for k, v in d.items() if isinstance(v, str) and "data" in k.lower() and DATA_RE.match(v)), "")
+        texto = next((v for k, v in d.items() if isinstance(v, str) and len(v) > 8 and
+                      re.search(r"descri|texto|acao|situac", k, re.I) and not DATA_RE.match(v)), "")
+        if not data or not texto:
+            continue
+        orgao = next((v for k, v in d.items() if isinstance(v, str) and re.search(r"sigla.*(colegiado|orgao|local)|^sigla$", k, re.I)), "")
+        for v in d.values():
+            if isinstance(v, dict) and not orgao:
+                orgao = next((x for k, x in v.items() if isinstance(x, str) and k.lower().startswith("sigla")), "")
+        chave_ev = (data[:16], texto[:120])
+        if chave_ev not in vistos:
+            vistos.add(chave_ev)
+            saida.append({"data": data[:19], "orgao": orgao, "texto": re.sub(r"\s+", " ", texto)[:300]})
+    saida.sort(key=lambda e: e["data"], reverse=True)
+    return saida
+
+
+def senado_status(identificacao, anterior):
+    """Situação do projeto no Senado. Desde 2019 o número é o mesmo nas duas casas."""
+    m = re.match(r"\s*([A-Za-z]+)\s+(\d+)/(\d{4})", identificacao or "")
+    if not m:
+        return None
+    sigla, numero, ano = m.group(1).upper(), m.group(2), m.group(3)
+    ids = dict(anterior.get("ids") or {}) if anterior else {}
+    if not ids:
+        q = urllib.parse.urlencode({"sigla": sigla, "numero": numero, "ano": ano})
+        for caminho in ("/processo?" + q, "/materia/pesquisa/lista?" + q):
+            try:
+                r = senado_get(caminho)
+            except Exception:
+                continue
+            for d in percorrer(r):
+                pid = d.get("id") or d.get("idProcesso")
+                cod = d.get("codigoMateria") or d.get("CodigoMateria")
+                if pid or cod:
+                    ids = {"processo": pid, "materia": cod}
+                    break
+            if ids:
+                break
+    if not ids:
+        return {"ids": {}, "eventos": [], "assinatura": "", "link": ""}
+    eventos = []
+    for caminho in (["/processo/%s" % ids["processo"]] if ids.get("processo") else []) + \
+                   (["/materia/movimentacoes/%s" % ids["materia"]] if ids.get("materia") else []):
+        try:
+            eventos = eventos_senado(senado_get(caminho))
+        except Exception as e:
+            log("Senado indisponível para %s: %s" % (identificacao, e))
+        if eventos:
+            break
+    link = ("https://www25.senado.leg.br/web/atividade/materias/-/materia/%s" % ids["materia"]) if ids.get("materia") else \
+        "https://www25.senado.leg.br/web/atividade/materias?p_p_id=materia&sigla=%s&numero=%s&ano=%s" % (sigla, numero, ano)
+    assinatura = hashlib.sha1(json.dumps(eventos[:5], ensure_ascii=False).encode()).hexdigest() if eventos else ""
+    return {"ids": ids, "eventos": eventos[:12], "assinatura": assinatura, "link": link}
+
+
 def chave(dep, p):
     return "%s|%s" % (dep["nome"], ("camara:%s" % p["id"]) if p.get("tipo") == "camara" else p.get("url"))
 
@@ -464,10 +557,16 @@ def marcar(dados):
     with TRAVA:
         e = ler_json(ESTADO, {})
         marcas = e.setdefault("marcas", {})
+        boa = e.setdefault("pautas_boas", {}).get(ch)
         if acao in ("comentado", "ignorar"):
-            marcas[ch] = {"acao": acao, "quando": agora_iso()}
+            marcas[ch] = {"acao": acao, "quando": agora_iso(), "titulo": dados.get("titulo") or ""}
+            if boa is not None:
+                boa["acao"], boa["acao_em"] = acao, agora_iso()
         elif acao == "desfazer":
             marcas.pop(ch, None)
+            if boa is not None:
+                boa.pop("acao", None)
+                boa.pop("acao_em", None)
         elif acao == "sem_relacao":  # tira a ligação já, sem esperar a próxima verificação
             for r in e.get("ranking", []):
                 t = r.get("deputados", {}).get(dados.get("deputado"))
@@ -488,6 +587,7 @@ def marcar(dados):
 def verificar_projetos(cfg, estado):
     est = estado.setdefault("projetos", {})
     hoje = datetime.now().strftime("%Y-%m-%d")
+    buscas_senado = 0
     buscas_hist = 0  # limita as consultas de histórico por verificação (o resto vem nas próximas)
     for dep in cfg["deputados"]:
         identificar(dep)
@@ -527,6 +627,30 @@ def verificar_projetos(cfg, estado):
                           mudou_em=agora_iso() if mudou else (ant or {}).get("mudou_em", ""))
             if p.get("tipo") == "camara":
                 est[k]["pid"] = p["id"]
+            # chegou ao Senado: passa a acompanhar lá também
+            sen_ant = (ant or {}).get("senado")
+            if p.get("tipo") == "camara" and (est[k].get("etapa", 0) >= 3 or "senado" in norm(s.get("situacao"))) \
+                    and buscas_senado < 25:
+                buscas_senado += 1
+                try:
+                    sen = senado_status(est[k]["identificacao"], sen_ant)
+                except Exception as e:
+                    sen = sen_ant
+                    log("ERRO no Senado (%s): %s" % (est[k]["identificacao"], e))
+                if sen:
+                    est[k]["senado"] = sen
+                    ult = (sen.get("eventos") or [{}])[0]
+                    if re.search(r"sancao|sancionad|transformad[oa] (em|na) (lei|norma)|norma juridica", norm(ult.get("texto"))):
+                        est[k]["etapa"] = 4
+                    if sen_ant and sen_ant.get("assinatura") and sen.get("assinatura") and sen["assinatura"] != sen_ant["assinatura"]:
+                        est[k]["mudou_em"] = agora_iso()
+                        andaram += 1
+                        notificar(cfg, estado, "andou", dep["nome"],
+                                  "Projeto andou no Senado: %s%s" % (est[k]["identificacao"], " (%s)" % p["apelido"] if p.get("apelido") else ""),
+                                  " · ".join(x for x in [ult.get("texto"), ult.get("orgao") and "Órgão: " + ult["orgao"]] if x)[:500],
+                                  sen.get("link") or "")
+            elif sen_ant:
+                est[k]["senado"] = sen_ant
             if mudou:
                 andaram += 1
                 partes = [x for x in [s["tramitacao"], s["situacao"] and "Situação: " + s["situacao"],
@@ -602,6 +726,108 @@ def verificar_agenda(cfg, estado):
     estado["agenda"] = agenda
     estado["agenda_em"] = agora_iso()
     log("Agenda: %d eventos olhados, %d itens dos projetos na pauta" % (consultas, len(agenda)))
+
+
+def paginas(url, limite=10):
+    saida, n = [], 0
+    while url and n < limite:
+        r = http_json(url)
+        saida += r.get("dados", [])
+        url = next((l["href"] for l in r.get("links", []) if l.get("rel") == "next"), None)
+        n += 1
+    return saida
+
+
+def link_votacao(v):
+    ev = re.search(r"/eventos/(\d+)", v.get("uriEvento") or "")
+    if ev:
+        return "https://www.camara.leg.br/evento-legislativo/%s" % ev.group(1)
+    pr = re.search(r"/proposicoes/(\d+)", v.get("uriProposicaoObjeto") or "")
+    return link_camara(pr.group(1)) if pr else ""
+
+
+def verificar_mandato(cfg, estado):
+    """Votações nominais no plenário (como cada um votou), discursos e participação. A cada 6 horas."""
+    agora = datetime.now()
+    if estado.get("mandato_em", "") > (agora - timedelta(hours=6)).isoformat():
+        return
+    deps = {d["id"]: d["nome"] for d in cfg["deputados"] if d.get("id")}
+    if not deps:
+        return
+    # --- votações
+    feitas = estado.setdefault("votacoes_vistas", {})
+    votos = estado.setdefault("votos", [])
+    inicio = (agora - timedelta(days=30)).strftime("%Y-%m-%d")
+    lista_v = paginas("%s/votacoes?%s" % (CAMARA_API, urllib.parse.urlencode({
+        "dataInicio": inicio, "dataFim": agora.strftime("%Y-%m-%d"), "ordem": "DESC",
+        "ordenarPor": "dataHoraRegistro", "itens": 200})), 5)
+    primeira_vez = not feitas
+    consultas = 0
+    for v in lista_v:
+        if (v.get("siglaOrgao") or "").upper() != "PLEN" or v["id"] in feitas:
+            continue
+        if consultas >= 60:
+            break
+        consultas += 1
+        try:
+            registros = http_json("%s/votacoes/%s/votos" % (CAMARA_API, v["id"])).get("dados", [])
+        except Exception as e:
+            log("ERRO nos votos da votação %s: %s" % (v["id"], e))
+            continue
+        feitas[v["id"]] = (v.get("dataHoraRegistro") or v.get("data") or agora_iso())[:19]
+        if not registros:
+            continue  # votação simbólica: não tem voto por deputado
+        por_id = {(r.get("deputado_") or {}).get("id"): r.get("tipoVoto") or "" for r in registros}
+        for did, nome in deps.items():
+            voto = por_id.get(did) or "Não votou"
+            item = {"votacao": v["id"], "deputado": nome, "voto": voto, "data": feitas[v["id"]],
+                    "descricao": (v.get("descricao") or "")[:400], "proposicao": v.get("proposicaoObjeto") or "",
+                    "aprovacao": v.get("aprovacao"),
+                    "link": link_votacao(v)}
+            votos.append(item)
+            if not primeira_vez:
+                notificar(cfg, estado, "voto", nome, "%s %s%s" % (nome.split()[0], "não votou" if voto == "Não votou" else "votou " + voto,
+                          " · " + item["proposicao"] if item["proposicao"] else ""), item["descricao"][:300], item["link"])
+    limite = (agora - timedelta(days=60)).isoformat()
+    estado["votos"] = sorted([x for x in votos if x["data"] >= limite], key=lambda x: x["data"], reverse=True)[:400]
+    for k in [k for k, d in feitas.items() if d < limite]:
+        del feitas[k]
+    # --- discursos
+    disc = []
+    for did, nome in deps.items():
+        try:
+            for d in paginas("%s/deputados/%s/discursos?%s" % (CAMARA_API, did, urllib.parse.urlencode({
+                    "dataInicio": inicio, "dataFim": agora.strftime("%Y-%m-%d"), "ordenarPor": "dataHoraInicio",
+                    "ordem": "DESC", "itens": 100})), 2):
+                disc.append({"deputado": nome, "data": (d.get("dataHoraInicio") or "")[:19], "tipo": d.get("tipoDiscurso") or "",
+                             "fase": (d.get("faseEvento") or {}).get("titulo") or "",
+                             "sumario": (d.get("sumario") or d.get("transcricao") or "").strip()[:500],
+                             "palavras": (d.get("keywords") or "")[:200], "link": d.get("urlTexto") or d.get("urlVideo") or ""})
+        except Exception as e:
+            log("ERRO nos discursos de %s: %s" % (nome, e))
+    estado["discursos"] = sorted(disc, key=lambda x: x["data"], reverse=True)[:60]
+    # --- lista de parlamentares (para saber quem mais aparece nas notícias)
+    if estado.get("parlamentares_em", "")[:10] != agora.strftime("%Y-%m-%d"):
+        try:
+            todos = paginas("%s/deputados?%s" % (CAMARA_API, urllib.parse.urlencode({"ordem": "ASC", "ordenarPor": "nome", "itens": 1000})), 3)
+            estado["parlamentares"] = [{"nome": d.get("nome"), "partido": d.get("siglaPartido") or "", "uf": d.get("siglaUf") or ""}
+                                       for d in todos if d.get("nome") and d.get("id") not in deps]
+            estado["parlamentares_em"] = agora_iso()
+        except Exception as e:
+            log("ERRO na lista de deputados: %s" % e)
+    estado["mandato_em"] = agora_iso()
+    log("Mandato: %d votações novas olhadas, %d votos guardados, %d discursos" % (consultas, len(estado["votos"]), len(disc)))
+
+
+def participacao(estado, nomes, dias=30):
+    """Das votações nominais no plenário, em quantas cada um registrou voto."""
+    limite = (datetime.now() - timedelta(days=dias)).isoformat()
+    saida = {}
+    for n in nomes:
+        vs = [v for v in estado.get("votos", []) if v["deputado"] == n and v["data"] >= limite]
+        saida[n] = {"total": len(vs), "votou": sum(1 for v in vs if v["voto"] not in ("Não votou", "")),
+                    "sim": sum(1 for v in vs if v["voto"] == "Sim"), "nao": sum(1 for v in vs if v["voto"] == "Não")}
+    return saida
 
 
 def juntar_config(cfg):
@@ -896,7 +1122,15 @@ def verificar_noticias(cfg, estado):
         # foco: só entra o que envolve o Baleia Rossi ou a Marussa Boldrin
         if not any(t["cita"] or t["projetos"] or t["temas"] for t in por.values()):
             continue
-        ranking.append({"titulo": n["titulo"], "link": n["link"], "fontes": sorted(n["fontes"])[:4],
+        outros = []
+        texto_n = norm(n["titulo"] + " " + n["texto"])
+        for pp in estado.get("parlamentares", []):
+            nm = pp.get("nome") or ""
+            if len(nm) >= 8 and " " in nm.strip() and contem(texto_n, nm):
+                outros.append("%s (%s-%s)" % (nm, pp["partido"], pp["uf"]) if pp.get("partido") else nm)
+            if len(outros) >= 4:
+                break
+        ranking.append({"titulo": n["titulo"], "link": n["link"], "outros": outros, "fontes": sorted(n["fontes"])[:4],
                         "data": n["data"].isoformat() if n.get("data") else "", "delicada": n["delicada"],
                         "chave": hashlib.sha1(" ".join(sorted(n["tok"])).encode()).hexdigest()[:12],
                         "deputados": por, "max": max([v["nota"] for v in por.values()] or [0]),
@@ -921,6 +1155,13 @@ def verificar_noticias(cfg, estado):
                     notificar(cfg, estado, "noticia", dep, "Notícia em alta ligada ao %s%s" % (
                         p["identificacao"], " (%s)" % p["apelido"] if p["apelido"] else ""),
                         "%s — termômetro %d/100 · ligação: %s" % (r["titulo"], t["nota"], p["motivo"]), r["link"])
+    boas = estado.setdefault("pautas_boas", {})
+    for r in ranking:
+        if r["max"] >= 70 and r["chave"] not in boas:
+            boas[r["chave"]] = {"titulo": r["titulo"], "visto": agora_iso(), "max": r["max"]}
+    limite30 = (datetime.now() - timedelta(days=35)).isoformat()
+    for k in [k for k, v in boas.items() if v.get("visto", "") < limite30]:
+        del boas[k]
     estado["ranking"] = ranking
     estado["noticias_em"] = agora_iso()
     log("Notícias: %d no ranking" % len(ranking))
@@ -1012,7 +1253,7 @@ def ciclo():
         cfg = carregar_config()
         with TRAVA:
             estado = ler_json(ESTADO, {})
-        for passo in (verificar_projetos, verificar_agenda, verificar_noticias, verificar_atualizacao):
+        for passo in (verificar_projetos, verificar_agenda, verificar_mandato, verificar_noticias, verificar_atualizacao):
             try:
                 passo(cfg, estado)
             except Exception as e:
@@ -1023,10 +1264,45 @@ def ciclo():
                 for n in estado.get("notificacoes", []):
                     n["lida"] = n["lida"] or n["id"] in lidas
                 estado["marcas"] = atual.get("marcas", {})  # marcações feitas no painel durante a verificação
+                for k, v in atual.get("pautas_boas", {}).items():
+                    if k in estado.get("pautas_boas", {}):
+                        for c in ("acao", "acao_em"):
+                            if c in v:
+                                estado["pautas_boas"][k][c] = v[c]
+                            else:
+                                estado["pautas_boas"][k].pop(c, None)
                 estado["atualizado_em"] = agora_iso()
                 gravar_json(ESTADO, estado)
     finally:
         RODANDO.clear()
+
+
+def desempenho(estado):
+    """Pautas boas (termômetro 70+) que apareceram, quantas foram comentadas e em quanto tempo."""
+    agora = datetime.now()
+    boas = list(estado.get("pautas_boas", {}).values())
+    saida = {}
+    for dias in (7, 30):
+        lim = (agora - timedelta(days=dias)).isoformat()
+        b = [x for x in boas if x["visto"] >= lim]
+        com = [x for x in b if x.get("acao") == "comentado"]
+        horas = []
+        for x in com:
+            try:
+                horas.append((datetime.fromisoformat(x["acao_em"]) - datetime.fromisoformat(x["visto"])).total_seconds() / 3600)
+            except Exception:
+                pass
+        saida["d%d" % dias] = {"boas": len(b), "comentadas": len(com), "ignoradas": sum(1 for x in b if x.get("acao") == "ignorar"),
+                               "horas": round(sum(horas) / len(horas), 1) if horas else None}
+    dias14 = []
+    for i in range(13, -1, -1):
+        d = (agora - timedelta(days=i)).strftime("%Y-%m-%d")
+        dia = [x for x in boas if x["visto"][:10] == d]
+        dias14.append({"dia": d, "boas": len(dia), "comentadas": sum(1 for x in dia if x.get("acao") == "comentado")})
+    saida["dias"] = dias14
+    saida["comentadas_lista"] = sorted([{"titulo": x["titulo"], "quando": x.get("acao_em", "")} for x in boas if x.get("acao") == "comentado"],
+                                       key=lambda x: x["quando"], reverse=True)[:20]
+    return saida
 
 
 def dados_painel():
@@ -1039,7 +1315,8 @@ def dados_painel():
         p.pop("assinatura", None)
     return {"deputados": [{"nome": d["nome"], "temas": d.get("temas", []), "encontrado": bool(d.get("id"))} for d in cfg["deputados"]],
             "projetos": projetos, "ranking": e.get("ranking", []), "notificacoes": e.get("notificacoes", [])[:150],
-            "agenda": e.get("agenda", []), "atualizacao": e.get("atualizacao") if versao_tupla((e.get("atualizacao") or {}).get("versao")) > versao_tupla(VERSAO) else None, "auto_atualizar": pode_instalar(), "marcas": e.get("marcas", {}), "alertas": cfg.get("alertas", PADRAO["alertas"]),
+            "agenda": e.get("agenda", []), "votos": e.get("votos", [])[:120], "discursos": e.get("discursos", [])[:40],
+            "participacao": participacao(e, [d["nome"] for d in cfg["deputados"]]), "desempenho": desempenho(e), "atualizacao": e.get("atualizacao") if versao_tupla((e.get("atualizacao") or {}).get("versao")) > versao_tupla(VERSAO) else None, "auto_atualizar": pode_instalar(), "marcas": e.get("marcas", {}), "alertas": cfg.get("alertas", PADRAO["alertas"]),
             "atualizado_em": e.get("atualizado_em", ""), "noticias_em": e.get("noticias_em", ""),
             "rodando": RODANDO.is_set(), "intervalo_minutos": cfg.get("intervalo_minutos", 30), "versao": VERSAO}
 

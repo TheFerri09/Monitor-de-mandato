@@ -1,11 +1,11 @@
 {
- "versao": "2.5.1",
+ "versao": "2.6.0",
  "data": "2026-12-16",
- "notas": "Versão 2.5.1\n- Links de download fixos no GitHub: um para Windows e um para Mac.\n- Se o download de uma atualização falhar, o programa tenta de novo na próxima verificação.",
+ "notas": "Versão 2.6.0\n- Senado: acompanha o projeto quando ele sai da Câmara, até a sanção.\n- No plenário: como cada um votou nas votações nominais, discursos e participação.\n- Notícias mostram outros parlamentares citados no mesmo assunto.\n- Relatório da semana (imagem, texto para WhatsApp e PDF), além do resumo do dia.\n- Modo TV para deixar numa TV do gabinete.\n- Desempenho: pautas boas que apareceram, quantas foram comentadas e em quanto tempo.",
  "url": "https://raw.githubusercontent.com/TheFerri09/Monitor-de-mandato/main/versoes/Termometro-Windows.exe",
- "sha256": "ccff796e1bad960732eaacc83b6e7cc1f34651d065b8fbc6ec205b8c026e5d23",
+ "sha256": "c21ee9381dc6a98b39a90fdace3028e9e826abe39983ffd05f08ee1d97599fdd",
  "mac": {
   "url": "https://raw.githubusercontent.com/TheFerri09/Monitor-de-mandato/main/versoes/Termometro-Mac.zip",
-  "sha256": "3eb9e36a559f7dfbc278380c5b1c7dff7a8d38337bdbcd79a4bd215a4e37ba52"
+  "sha256": "2763d9c33974cb6063015dfe76b72e1d63c0cdc071c12dda7e7500d82cf0e309"
  }
 }
