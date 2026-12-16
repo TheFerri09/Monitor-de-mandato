@@ -449,6 +449,40 @@ body{background:var(--bg);padding-bottom:110px}
 .pc .pf .ret>span{display:grid;place-items:center;font-size:58px;font-weight:800;color:#fff;background:linear-gradient(140deg,var(--c1),var(--c2))}
 .pc .pf .ret>img{object-fit:cover;object-position:50% 20%;background:var(--pn)}
 @media(max-width:520px){.thm button{width:34px;height:34px;min-height:34px}.hbtns{gap:6px}}
+.agseg{margin:-4px 0 6px}
+.comchips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.comchips .chip b{font-weight:800}
+.cmp{display:grid;gap:4px;margin:6px 0 14px}
+.cmp h3{display:flex;align-items:center;gap:8px;font-size:16px;margin:6px 0 4px}
+.cmp .ln{display:grid;grid-template-columns:minmax(120px,190px) minmax(0,1fr) 64px;gap:10px;align-items:center;font-size:13.5px}
+.cmp .ln span{color:var(--mut)}
+.cmp .ln .bar{height:10px;border-radius:999px;background:var(--pn2);overflow:hidden}
+.cmp .ln .bar i{display:block;height:100%;border-radius:999px}
+.cmp .ln b{text-align:right;font-variant-numeric:tabular-nums}
+.cmp .ln.eu span{color:var(--ink);font-weight:700}
+.cmp small{color:var(--mut);font-size:12.5px}
+.emk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:8px 0 10px}
+.emk div{background:var(--pn2);border-radius:16px;padding:10px 12px}
+.emk b{display:block;font-size:clamp(16px,1.7vw,20px);font-weight:800;letter-spacing:-.02em}
+.emk span{font-size:12.5px;color:var(--mut)}
+.eml{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:8px 0;border-top:1px solid var(--ln);font-size:13.5px}
+.eml small{grid-column:1/-1;color:var(--mut)}
+.eml .bar{grid-column:1/-1;height:6px;border-radius:999px;background:var(--pn2);overflow:hidden}
+.eml .bar i{display:block;height:100%;background:#16a34a}
+#relmesc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 24px;align-items:center}#relmesc .ch{grid-column:1/-1;margin-bottom:0}#relmesc .relmes{margin:0}
+@media(max-width:760px){#relmesc{grid-template-columns:minmax(0,1fr)}}
+.compg{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:8px 32px}
+.relmes{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.relmes select{min-height:42px;border-radius:12px;padding:0 12px;font:inherit;background:var(--pn2);color:var(--ink);border:1px solid var(--ln)}
+.resp{min-height:34px;border-radius:999px;padding:0 10px;font:inherit;font-size:13px;background:var(--pn2);color:var(--ink);border:1px solid var(--ln);max-width:180px}
+.tag.rp{background:light-dark(#e0f2fe,#0c2a3d);color:light-dark(#0369a1,#7dd3fc)}
+.tag.bs{background:light-dark(#dcfce7,#0f2e1b);color:light-dark(#15803d,#86efac)}
+#txt{width:min(680px,calc(100vw - 24px))}
+#txt .seg button{white-space:nowrap;padding:0 12px}
+#txta{width:100%;min-height:260px;font:15px/1.55 inherit;font-family:inherit;border-radius:16px;padding:14px;background:var(--pn2);color:var(--ink);border:1px solid var(--ln);resize:vertical}
+#txt .segs{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.fresp{min-height:40px;border-radius:999px;padding:0 14px;font:inherit;font-size:14px;background:#ffffff1f;color:#fff;border:1px solid #ffffff40}
+.fresp option{color:#13151b}
 </style>
 <script>try{const t=localStorage.getItem("monitor-tema");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
@@ -494,14 +528,14 @@ body{background:var(--bg);padding-bottom:110px}
    </div>
    <div class="stack">
     <section class="card"><div class="ch"><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 6a9 9 0 0 1 0 12"/></svg>Notícias em Alta</h2><button class="lnk" data-ir="noticias">Ver todas →</button></div><div id="ultimas"></div></section>
-    <section class="card" id="agenda"><div class="ch"><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Agenda da Semana</h2><small>projetos deles na pauta</small></div><div id="ags"></div></section>
+    <section class="card" id="agenda"><div class="ch"><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Agenda da Semana</h2><small id="agsub">próximos 7 dias</small></div><div class="segm agseg" id="agseg" role="group" aria-label="O que mostrar na agenda"><button data-ag="prj" aria-pressed="true">Projetos deles</button><button data-ag="com" aria-pressed="false">Comissões</button><button data-ag="rel" aria-pressed="false">Relatorias</button></div><div id="ags"></div></section>
    </div>
   </div>
  </section>
 
  <!-- ============ NOTÍCIAS ============ -->
  <section class="view" data-view="noticias" hidden>
-  <div class="vtitle"><div><h2>Notícias</h2><p id="abadesc"></p></div></div>
+  <div class="vtitle"><div><h2>Notícias</h2><p id="abadesc"></p></div><select class="fresp" id="fresp" aria-label="Filtrar por responsável" hidden></select></div>
   <div class="tabs" id="abas" role="tablist" aria-label="Tipo de notícia"></div>
   <article class="feat" id="feat"></article>
   <section class="pn">
@@ -530,6 +564,11 @@ body{background:var(--bg);padding-bottom:110px}
    <button class="acao" id="resw"><i style="background:linear-gradient(140deg,#3b82f6,#1d4ed8)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M7 14h2M11 14h2M15 14h2M7 17h2M11 17h2"/></svg></i><div><b>Relatório da semana</b><span>Imagem, texto para WhatsApp ou PDF</span></div></button>
    <button class="acao" id="tvb"><i style="background:linear-gradient(140deg,#7c3aed,#a855f7)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></i><div><b>Modo TV</b><span>Tela cheia que troca sozinha, para o gabinete</span></div></button>
   </div>
+  <section class="card" id="relmesc"><div class="ch"><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>Relatório do mês (PDF)</h2></div>
+    <p class="tabdesc" style="margin:0">Projetos que andaram, votações, presença, discursos, relatorias, emendas e pautas aproveitadas. No dia 1º, o do mês anterior é gerado sozinho e fica guardado na pasta <b>Relatórios</b> do programa.</p>
+    <div class="relmes"><select id="relmsel" aria-label="Mês do relatório"></select><button class="pri" id="relmb" style="background:var(--navy);color:#fff;border-color:var(--navy)">Abrir PDF</button></div></section>
+  <section class="card" id="comp"><div class="ch"><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-8M21 20H3"/></svg>Comparativo</h2><small>últimos 30 dias</small></div><div id="compb"></div></section>
+  <section class="card" id="emendas"><div class="ch"><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>Emendas parlamentares</h2><small id="emsub">Portal da Transparência</small></div><div id="emb"></div></section>
   <div class="grid2">
    <section class="pn" id="desemp">
     <div class="ph"><h2>Desempenho</h2><div class="segm" role="group" aria-label="Período do desempenho" style="margin:0"><button data-dp="d7" aria-pressed="true">7 dias</button><button data-dp="d30" aria-pressed="false">30 dias</button></div></div>
@@ -579,6 +618,12 @@ body{background:var(--bg);padding-bottom:110px}
  <div class="db"><p class="hint">Os projetos de autoria de cada deputado entram sozinhos. Aqui você informa os temas, que alimentam o termômetro, e, se quiser, apelidos e palavras-chave para ligar projetos às notícias.</p><div id="cfgbody"></div></div>
  <div class="df"><button class="ghost" id="cfgc">Cancelar</button><button class="pri" id="cfgs">Salvar</button></div>
 </dialog>
+<dialog id="txt" aria-labelledby="txtt">
+ <div class="dh"><h2 id="txtt">Texto pronto</h2><button class="ghost" id="txtx" aria-label="Fechar">Fechar</button></div>
+ <div class="db"><p class="hint" id="txtn"></p><div class="segs"><div class="seg" id="txtdep" role="group" aria-label="Quem fala"></div><div class="seg" id="txttom" role="group" aria-label="Formato"><button data-tom="post" aria-pressed="true">Post</button><button data-tom="nota" aria-pressed="false">Nota curta</button><button data-tom="video" aria-pressed="false">Fala em vídeo</button></div></div>
+ <textarea id="txta" aria-label="Texto"></textarea><small style="color:var(--mut)">É um rascunho: ajuste o texto antes de publicar.</small></div>
+ <div class="df"><button class="ghost" id="txtr">Outra versão</button><button class="ghost" id="txtc">Copiar</button><a class="btnl" id="txtw" target="_blank" rel="noopener">Mandar no WhatsApp</a></div>
+</dialog>
 <dialog id="res" aria-labelledby="rest">
  <div class="dh"><h2 id="rest">Resumo do dia</h2><div class="seg" id="perseg" role="group" aria-label="Período"><button data-p="dia" aria-pressed="true">Hoje</button><button data-p="semana" aria-pressed="false">Semana</button></div><button class="ghost" id="resx" aria-label="Fechar">Fechar</button></div>
  <div class="db rs" id="resbody"></div>
@@ -604,8 +649,11 @@ const ICON={
  noticia:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>',
  novo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
  voto:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13h16v7H4zM8 13V5h8v8M10 9l1.5 1.5L14 8"/></svg>',
- agenda:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>'};
-const TIPO={andou:"linear-gradient(140deg,#ff6b6b,#f03e3e)",noticia:"linear-gradient(140deg,#ffc078,#f59f00)",novo:"linear-gradient(140deg,#748ffc,#4263eb)",agenda:"linear-gradient(140deg,#38d9a9,#0ca678)",voto:"linear-gradient(140deg,#b197fc,#7048e8)"};
+ agenda:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',
+ relatoria:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
+ emenda:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>',
+ relatorio:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>'};
+const TIPO={andou:"linear-gradient(140deg,#ff6b6b,#f03e3e)",noticia:"linear-gradient(140deg,#ffc078,#f59f00)",novo:"linear-gradient(140deg,#748ffc,#4263eb)",agenda:"linear-gradient(140deg,#38d9a9,#0ca678)",voto:"linear-gradient(140deg,#b197fc,#7048e8)",relatoria:"linear-gradient(140deg,#22d3ee,#0e7490)",emenda:"linear-gradient(140deg,#4ade80,#15803d)",relatorio:"linear-gradient(140deg,#3b5bdb,#0b2a6f)"};
 const WA='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.4-.3z"/></svg>';
 
 /* ---------- dados de exemplo (usados só quando o programa não está rodando) ---------- */
@@ -682,6 +730,28 @@ const DEMO={demo:true,deputados:[{nome:"Baleia Rossi",partido:"MDB",uf:"SP",tema
    dias:ds.map((b,i)=>({dia:loc(new Date(Date.now()-(13-i)*864e5)).slice(0,10),boas:b,comentadas:cm[i]})),
    comentadas_lista:[{titulo:"Câmara deve votar nesta semana mudanças no imposto sobre alimentos",quando:h(5)},{titulo:"Safra recorde de grãos puxa alta do PIB no trimestre",quando:h(30)}]};
   DEMO.ranking.find(r=>/imposto sobre alimentos/.test(r.titulo)).outros=["Fulano de Tal (PX-SP)","Beltrana Souza (PY-MG)"];
+  DEMO.deputados[0].cidades=["Jaú","Ribeirão Preto"];DEMO.deputados[1].cidades=["Rio Verde","Jataí"];
+  DEMO.equipe=["Ana","Rafaela","João"];
+  try{DEMO.responsaveis=JSON.parse(localStorage.getItem("monitor-resp")||"null")}catch(e){}
+  DEMO.ranking.push({chave:"dbase",titulo:"Prefeitura de Jaú inaugura nova UBS com recursos federais",fontes:["Comércio do Jahu"],data:h(5),link:"#",delicada:false,canais:["imprensa"],assuntos:["Base","Saúde"],tendencia:"nova",
+   deputados:{"Baleia Rossi":{nota:71,motivos:["base: Jaú","temas: saúde"],projetos:[],cita:false},"Marussa Boldrin":{nota:18,motivos:["em alta, fora dos temas"],projetos:[],cita:false}},serie:[]});
+  DEMO.responsaveis=DEMO.responsaveis||{d0:{nome:"Ana",quando:h(1),titulo:""},dbase:{nome:"Rafaela",quando:h(2),titulo:""}};
+  const dia2=(d,hh,mm)=>{const x=new Date();x.setDate(x.getDate()+d);x.setHours(hh,mm,0,0);return loc(x)};
+  DEMO.comissoes={"Baleia Rossi":[{id:1,sigla:"CFT",cargo:"Titular",nome:"Comissão de Finanças e Tributação"},{id:2,sigla:"CCJC",cargo:"Suplente",nome:"Comissão de Constituição e Justiça e de Cidadania"}],
+   "Marussa Boldrin":[{id:3,sigla:"CAPADR",cargo:"Titular",nome:"Comissão de Agricultura, Pecuária, Abastecimento e Desenvolvimento Rural"},{id:4,sigla:"CMULHER",cargo:"Titular",nome:"Comissão de Defesa dos Direitos da Mulher"}]};
+  DEMO.reunioes=[{deputado:"Baleia Rossi",cargo:"Titular",orgao:"CFT",tipo:"Reunião Deliberativa",descricao:"Discussão e votação de propostas",data:dia2(0,10,0),itens:14,link:"#"},
+   {deputado:"Marussa Boldrin",cargo:"Titular",orgao:"CAPADR",tipo:"Audiência Pública",descricao:"Crédito rural para pequenas produtoras",data:dia2(1,9,30),itens:0,link:"#"},
+   {deputado:"Marussa Boldrin",cargo:"Titular",orgao:"CMULHER",tipo:"Reunião Deliberativa",descricao:"Votação de requerimentos",data:dia2(2,14,0),itens:6,link:"#"}];
+  DEMO.relatorias=[{deputado:"Baleia Rossi",identificacao:"PL 4321/2024",ementa:"Dispõe sobre o Simples Nacional para cooperativas de pequeno porte.",orgao:"CFT",tipo:"Reunião Deliberativa",data:dia2(0,10,0),link:"#",link_prop:"#"}];
+  DEMO.notificacoes.splice(2,0,{id:"a6",tipo:"relatoria",deputado:"Baleia Rossi",titulo:"Relatoria em pauta: PL 4321/2024",texto:"Baleia é relator · hoje às 10h00 · CFT · Simples Nacional para cooperativas",link:"#",quando:h(.9),lida:false},
+   {id:"a7",tipo:"emenda",deputado:"Baleia Rossi",titulo:"Emenda paga: JAÚ - SP",texto:"R$ 500.000,00 pagos agora (total pago R$ 600.000,00 de R$ 1.500.000,00 empenhados) · Saúde",link:"#",quando:h(6),lida:true});
+  DEMO.comparativo={votacoes:18,camara:84,projetos_camara:4.1,deputados:{
+   "Baleia Rossi":{partido:"MDB",uf:"SP",presenca:94,presenca_partido:86,presenca_uf:83,alinhamento:91,alinhamento_base:17,projetos:6,projetos_partido:3.8,projetos_uf:4.4},
+   "Marussa Boldrin":{partido:"MDB",uf:"GO",presenca:83,presenca_partido:86,presenca_uf:80,alinhamento:87,alinhamento_base:15,projetos:9,projetos_partido:3.8,projetos_uf:3.2}}};
+  DEMO.emendas_chave=true;DEMO.emendas_em=h(3);
+  DEMO.emendas={"Baleia Rossi":{anos:{"2026":{empenhado:3.8e7,pago:2.1e7,n:31}},locais:[{local:"JAÚ - SP",empenhado:6.2e6,pago:4.1e6,n:5},{local:"RIBEIRÃO PRETO - SP",empenhado:4.5e6,pago:2.0e6,n:4},{local:"BAURU - SP",empenhado:2.8e6,pago:2.8e6,n:3},{local:"FRANCA - SP",empenhado:1.9e6,pago:6e5,n:2}]},
+   "Marussa Boldrin":{anos:{"2026":{empenhado:3.6e7,pago:1.7e7,n:28}},locais:[{local:"RIO VERDE - GO",empenhado:5.4e6,pago:3.9e6,n:4},{local:"JATAÍ - GO",empenhado:3.1e6,pago:1.2e6,n:3},{local:"MINEIROS - GO",empenhado:2.2e6,pago:2.2e6,n:2}]}};
+  {const d=new Date(),m=(x)=>{const y=new Date(d.getFullYear(),d.getMonth()-x,1);return {mes:y.getFullYear()+"-"+String(y.getMonth()+1).padStart(2,"0"),nome:y.toLocaleDateString("pt-BR",{month:"long",year:"numeric"}),pronto:x>0}};DEMO.relatorios_mes=[m(0),m(1),m(2)]}
  }
  try{DEMO.marcas=JSON.parse(localStorage.getItem("monitor-marcas")||"{}")}catch(e){DEMO.marcas={}}
 }
@@ -707,7 +777,7 @@ const filtroAba=()=>ABAS.find(a=>a[0]===aba)[3];
 const PESO_T={subindo:2,nova:1};
 const marca=r=>(D.marcas||{})[r.chave]?.acao||"";
 const visiveis=()=>D.ranking.filter(r=>!marca(r));
-const ordenado=()=>{const nomes=meus(),f=filtroAba();return (ocultas?D.ranking.filter(r=>marca(r)):visiveis()).filter(f).sort((a,b)=>aba==="picos"&&(PESO_T[b.tendencia]||0)!==(PESO_T[a.tendencia]||0)?(PESO_T[b.tendencia]||0)-(PESO_T[a.tendencia]||0):notaMax(b,nomes)-notaMax(a,nomes))};
+const ordenado=()=>{const nomes=meus(),f=filtroAba();return (ocultas?D.ranking.filter(r=>marca(r)):visiveis()).filter(f).filter(filtroResp).sort((a,b)=>aba==="picos"&&(PESO_T[b.tendencia]||0)!==(PESO_T[a.tendencia]||0)?(PESO_T[b.tendencia]||0)-(PESO_T[a.tendencia]||0):notaMax(b,nomes)-notaMax(a,nomes))};
 function abas(){
  $("abas").innerHTML=ABAS.map(([k,t,,f])=>`<button role="tab" aria-selected="${k===aba}" data-aba="${k}">${t}<i>${visiveis().filter(f).length}</i></button>`).join("");
  $("abadesc").textContent=ABAS.find(a=>a[0]===aba)[2];
@@ -806,7 +876,8 @@ let vista="inicio";
 function ir(v){vista=v;document.querySelectorAll(".view").forEach(s=>s.hidden=s.dataset.view!==v);
  document.querySelectorAll("#tabbar button").forEach(b=>{if(b.dataset.ir===v)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
  window.scrollTo({top:0,behavior:"smooth"});if(v==="pesquisar")setTimeout(()=>$("q").focus({preventScroll:true}),300)}
-const tagsDe=(r,nomes)=>{const t=[];
+const tagsDe=(r,nomes)=>{const t=[];if(respDe(r))t.push(`<span class="tag rp">👤 Com ${esc(respDe(r))}</span>`);
+ const bs=[...new Set(nomes.flatMap(n=>(r.deputados[n]?.motivos||[]).filter(m=>m.startsWith("base: ")).flatMap(m=>m.slice(6).split(", "))))];if(bs.length)t.push(`<span class="tag bs">📍 Base: ${esc(bs.join(", "))}</span>`);
  if(marca(r)==="comentado")t.push('<span class="tag ck">✓ Comentado</span>');else if(marca(r)==="ignorar")t.push('<span class="tag ig">Ignorada</span>');
  if(r.tendencia==="subindo")t.push('<span class="tag up">▲ Subindo</span>');else if(r.tendencia==="nova")t.push('<span class="tag nv">Nova</span>');
  if((r.canais||[]).includes("redes"))t.push(`<span class="tag rd">${r.busca?`Buscas por “${esc(r.busca)}”${r.trafego?" · "+esc(r.trafego):""}`:"Nas redes"}</span>`);
@@ -819,7 +890,8 @@ const lado=r=>meus().map(n=>n.split(" ")[0]+" "+(r.deputados[n]?.nota??0)).join(
 const txtNoticia=r=>{const nomes=meus(),pj=nomes.flatMap(n=>(r.deputados[n]?.projetos||[]).map(p=>"📌 Ligada ao "+p.identificacao+(p.apelido?" ("+p.apelido+")":"")+" de "+n));
  return ["*"+r.titulo+"*","🌡️ Termômetro: "+lado(r)+" · "+lvlTxt(notaMax(r,nomes)),...pj,r.delicada?"⚠️ Tema delicado: cuidado no tom":"",/^https?:/.test(r.link)?r.link:""].filter(Boolean).join("\n")};
 const waLink=t=>"https://wa.me/?text="+encodeURIComponent(t);
-const acoes=r=>`<div class="nacts"><a class="ab wa" href="${esc(waLink(txtNoticia(r)))}" target="_blank" rel="noopener">${WA}WhatsApp</a>${marca(r)?`<button class="ab" data-act="desfazer" data-k="${esc(r.chave)}">Desfazer</button>`:`<button class="ab ok" data-act="comentado" data-k="${esc(r.chave)}">✓ Comentado</button><button class="ab" data-act="ignorar" data-k="${esc(r.chave)}">Ignorar</button>`}</div>`;
+const selResp=r=>(D.equipe||[]).length?`<select class="resp" data-k="${esc(r.chave)}" aria-label="Quem vai comentar"><option value="">Quem comenta?</option>${D.equipe.map(x=>`<option ${respDe(r)===x?"selected":""}>${esc(x)}</option>`).join("")}</select>`:"";
+const acoes=r=>`<div class="nacts"><a class="ab wa" href="${esc(waLink(txtNoticia(r)))}" target="_blank" rel="noopener">${WA}WhatsApp</a><button class="ab" data-act="texto" data-k="${esc(r.chave)}">✍️ Texto pronto</button>${selResp(r)}${marca(r)?`<button class="ab" data-act="desfazer" data-k="${esc(r.chave)}">Desfazer</button>`:`<button class="ab ok" data-act="comentado" data-k="${esc(r.chave)}">✓ Comentado</button><button class="ab" data-act="ignorar" data-k="${esc(r.chave)}">Ignorar</button>`}</div>`;
 function spark(serie){const v=(serie||[]).map(x=>x[1]);if(v.length<2)return"";
  const w=84,hh=24,mn=Math.min(...v),mx=Math.max(...v),k=mx-mn||1,pts=v.map((y,i)=>[(i/(v.length-1))*(w-6)+3,hh-3-((y-mn)/k)*(hh-6)]);
  const d=v[v.length-1]-v[0],cor=d>2?"var(--hot)":d<-2?"var(--cold)":"var(--mut)",horas=Math.max(1,Math.round(dias(serie[0][0])*24));
@@ -841,8 +913,9 @@ function news(){
   ${tagsDe(r,nomes)}${acoes(r)}</div></article>`).join(""):`<p class="empty">${ocultas?"Nenhuma outra notícia oculta.":"Sem outras notícias por enquanto."}</p>`;
  const no=D.ranking.filter(r=>marca(r)).length;$("ocb").hidden=!no&&!ocultas;$("ocb").textContent=ocultas?"Voltar ao ranking":"Ocultas ("+no+")";
 }
+const deEquipe=n=>!D.deputados.some(d=>d.nome===n.deputado);
 function ntfs(){
- const nomes=meus(),N=D.notificacoes.filter(n=>nomes.includes(n.deputado)).slice(0,8);
+ const nomes=meus(),N=D.notificacoes.filter(n=>nomes.includes(n.deputado)||deEquipe(n)).slice(0,8);
  const nl=D.notificacoes.filter(n=>!n.lida).length;
  $("bellc").hidden=!nl;$("bellc").textContent=nl;
  $("ntfs").innerHTML=N.length?N.map(n=>`<div class="ntf ${n.lida?"":"new"}"><span class="ic" style="background:${TIPO[n.tipo]||TIPO.novo}">${ICON[n.tipo]||ICON.novo}</span><div>
@@ -854,9 +927,26 @@ const histDe=p=>[...(p.senado?.eventos||[]).map(e=>({...e,orgao:"Senado"+(e.orga
 const ETAPAS=["Apresentado","Comissões","Plenário","Senado","Sanção"];
 function etapas(p){if(p.etapa==null)return"";const e=p.etapa;
  return `<div class="steps" aria-label="Etapa: ${ETAPAS[e]}">${ETAPAS.map((t,i)=>`<span class="${i<=e?"on":""}" title="${t}"></span>`).join("")}</div><div class="stepl">Etapa <b>${e+1} de 5: ${ETAPAS[e]}</b>${e<4&&!p.arquivado?" · próxima: "+ETAPAS[e+1]:""}</div>`}
+let modoAg="prj";
+const SEM=["dom","seg","ter","qua","qui","sex","sáb"];
+const tileDia=iso=>{const d=new Date(iso),ok=!isNaN(d);return `<div class="dt"><b>${ok?String(d.getDate()).padStart(2,"0"):"?"}</b><span>${ok?SEM[d.getDay()]:""}</span></div>`};
+const ehHoje=iso=>new Date(iso).toDateString()===new Date().toDateString();
+const hora=iso=>{const d=new Date(iso);return isNaN(d)?"":d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})};
+const quem=(n,extra)=>`<p class="who" style="display:flex;align-items:center;gap:6px">${mini(n,"width:18px;height:18px;font-size:8px")}${esc(n)}${extra?" · "+esc(extra):""}</p>`;
 function agenda(){
  const nomes=meus(),A=(D.agenda||[]).filter(a=>nomes.includes(a.deputado)),hoje=new Date().toDateString();
- const SEM=["dom","seg","ter","qua","qui","sex","sáb"];
+ document.querySelectorAll("#agseg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ag===modoAg));
+ $("agsub").textContent=modoAg==="com"?"reuniões das comissões deles · 7 dias":modoAg==="rel"?"relatorias deles em pauta · 7 dias":"projetos deles na pauta · 7 dias";
+ if(modoAg==="com"){const C=D.comissoes||{},R=(D.reunioes||[]).filter(a=>nomes.includes(a.deputado));
+  const chips=nomes.map(n=>(C[n]||[]).length?`<div class="comchips" style="${cv(n)}">${mini(n,"width:26px;height:26px;font-size:10px")}${C[n].map(c=>`<span class="chip" title="${esc(c.nome)}"><b>${esc(c.sigla)}</b> · ${esc(c.cargo)}</span>`).join("")}</div>`:"").join("");
+  $("ags").innerHTML=(chips||'<p class="empty">As comissões aparecem depois da primeira verificação do dia.</p>')+(R.length?R.slice(0,10).map(a=>`<div class="ag" style="${cv(a.deputado)}">${tileDia(a.data)}<div>
+   <div><a href="${esc(a.link)}" target="_blank" rel="noopener">${esc(a.orgao)} · ${esc(a.tipo)}</a>${ehHoje(a.data)?'<span class="hj">Hoje</span>':""}</div>
+   <p>${hora(a.data)}${a.descricao||a.nome_orgao?" · "+esc(a.descricao||a.nome_orgao):""}${a.itens?" · "+a.itens+" itens na pauta":""}</p>${quem(a.deputado,a.cargo)}</div></div>`).join(""):'<p class="empty">Nenhuma reunião das comissões deles nos próximos 7 dias.</p>');return}
+ if(modoAg==="rel"){const R=(D.relatorias||[]).filter(a=>nomes.includes(a.deputado));
+  $("ags").innerHTML=R.length?R.map(a=>`<div class="ag" style="${cv(a.deputado)}">${tileDia(a.data)}<div>
+   <div><a href="${esc(a.link_prop||a.link)}" target="_blank" rel="noopener">${esc(a.identificacao)}</a>${ehHoje(a.data)?'<span class="hj">Hoje</span>':""}</div>
+   <p>${esc(a.ementa)}</p><p>${hora(a.data)} · ${esc(a.orgao)} · ${esc(a.tipo)} · <a href="${esc(a.link)}" target="_blank" rel="noopener" style="font-weight:600">ver reunião</a></p>${quem(a.deputado,fem(a.deputado)?"relatora":"relator")}</div></div>`).join("")
+   :'<p class="empty">Nenhuma relatoria deles na pauta dos próximos 7 dias. Quando entrar, você recebe um aviso.</p>';return}
  $("ags").innerHTML=A.length?A.slice(0,8).map(a=>{const d=new Date(a.data),ok=!isNaN(d);
   return `<div class="ag" style="${cv(a.deputado)}"><div class="dt"><b>${ok?String(d.getDate()).padStart(2,"0"):"?"}</b><span>${ok?SEM[d.getDay()]:""}</span></div><div>
   <div><a href="${esc(a.link)}" target="_blank" rel="noopener">${esc(a.identificacao)}</a>${a.apelido?` <span class="ap" style="color:var(--mut);font-weight:600">· ${esc(a.apelido)}</span>`:""}${ok&&d.toDateString()===hoje?'<span class="hj">Hoje</span>':""}</div>
@@ -877,7 +967,7 @@ function prjs(){
   :`<p class="empty">${q?"Nada encontrado.":"Os projetos aparecem depois da primeira verificação."}</p>`;
  $("pmore").hidden=P.length<=lim;
 }
-const VERSAO_TELA="2.8.0";
+const VERSAO_TELA="2.9.0";
 function tema(t){const r=document.documentElement;if(t==="light"||t==="dark")r.dataset.theme=t;else delete r.dataset.theme;
  try{localStorage.setItem("monitor-tema",t)}catch(e){}
  const at=r.dataset.theme||"auto";document.querySelectorAll("#thm button,#temaopc button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===at))}
@@ -909,7 +999,79 @@ function desemp(){const X=D.desempenho;if(!X){$("desemp").hidden=true;return}$("
  $("kpis").innerHTML=[[d.boas,"pautas boas apareceram"],[d.comentadas,"comentadas"],[d.boas?tx+"%":"—","de aproveitamento"],[fmtH(d.horas),"tempo médio até comentar"]].map(([v,t])=>`<div><b>${esc(v)}</b><span>${t}</span></div>`).join("");
  const mx=Math.max(1,...X.dias.map(x=>x.boas));
  $("chart").innerHTML=X.dias.map(x=>{const dt=new Date(x.dia+"T12:00");return `<div class="col2" title="${dt.toLocaleDateString("pt-BR")}: ${x.boas} boas, ${x.comentadas} comentadas"><span class="b1" style="height:${100*x.boas/mx}%"></span><span class="b2" style="height:${100*x.comentadas/mx}%"></span><small>${dt.getDate()}</small></div>`}).join("")}
-function tudo(){atualizacao();intro();perfis();ativ();recentes();ultimas();qnews();abas();feat();news();desemp();agenda();plenario();ntfs();prjs();fotosQuebradas();if(!$("tv").hidden)tvRender()}
+
+/* ---------- comparativo, emendas e relatório do mês ---------- */
+const num=v=>v==null?"—":String(Math.round(v*10)/10).replace(".",",");
+function comp(){const X=D.comparativo;if(!X||!X.deputados){$("comp").hidden=true;return}$("comp").hidden=false;const nomes=meus();
+ const ln=(t,v,cor,eu,suf,max)=>`<div class="ln ${eu?"eu":""}"><span>${esc(t)}</span><div class="bar"><i style="width:${v==null?0:Math.min(100,100*v/(max||100))}%;background:${cor}"></i></div><b>${num(v)}${v==null?"":suf??"%"}</b></div>`;
+ $("compb").innerHTML='<div class="compg">'+nomes.map(n=>{const x=X.deputados[n];if(!x)return"";const c=pal(n)[0],g="#94a3b8",pn=n.split(" ")[0];
+  const mp=Math.max(x.projetos||0,x.projetos_partido||0,x.projetos_uf||0,X.projetos_camara||0,1);
+  return `<div class="cmp" style="${cv(n)}"><h3>${mini(n)}${esc(n)}</h3>
+   <small>Presença nas votações nominais do plenário</small>
+   ${ln(pn,x.presenca,c,1)}${x.partido?ln("Média do "+x.partido,x.presenca_partido,g):""}${x.uf?ln("Média de "+x.uf,x.presenca_uf,g):""}${ln("Média da Câmara",X.camara,g)}
+   ${x.alinhamento!=null?`<small style="margin-top:6px">Votou junto com a maioria do ${esc(x.partido||"partido")} (${x.alinhamento_base} votações)</small>${ln("Alinhamento",x.alinhamento,"#0ca678",1)}`:""}
+   ${x.projetos!=null?`<small style="margin-top:6px">Projetos apresentados em 12 meses (por deputado)</small>${ln(pn,x.projetos,c,1,"",mp)}${x.projetos_partido!=null?ln("Média do "+x.partido,x.projetos_partido,g,0,"",mp):""}${x.projetos_uf!=null?ln("Média de "+x.uf,x.projetos_uf,g,0,"",mp):""}${X.projetos_camara!=null?ln("Média da Câmara",X.projetos_camara,g,0,"",mp):""}`:""}</div>`}).join("")+'</div>'
+  +`<small style="color:var(--mut)">Base: ${X.votacoes||0} votação(ões) nominal(is) no plenário nos últimos 30 dias. Projetos: PL, PLP, PEC e PDL, contando coautoria.</small>`}
+const brl=v=>"R$ "+(v>=1e6?(Math.round(v/1e5)/10).toString().replace(".",",")+" mi":v>=1e3?Math.round(v/1e3)+" mil":Math.round(v||0));
+function emendas(){const nomes=meus();
+ if(!D.emendas_chave&&!D.demo){$("emb").innerHTML=`<p class="tabdesc" style="margin:0">Para ver as emendas, cadastre um e-mail no Portal da Transparência (gratuito, leva 1 minuto): <a href="https://portaldatransparencia.gov.br/api-de-dados/cadastrar-email" target="_blank" rel="noopener">portaldatransparencia.gov.br/api-de-dados/cadastrar-email</a>. A chave chega por e-mail: cole em <b>Configurações → Temas, projetos e alertas → Emendas</b>.</p>`;return}
+ if(D.emendas_erro){$("emb").innerHTML=`<p class="empty">${esc(D.emendas_erro)}</p>`;return}
+ const E=D.emendas||{};if(!Object.keys(E).length){$("emb").innerHTML='<p class="empty">Buscando as emendas no Portal da Transparência. Elas aparecem na próxima verificação.</p>';return}
+ $("emsub").textContent="Portal da Transparência"+(D.emendas_em?" · "+fmt(D.emendas_em):"");
+ $("emb").innerHTML='<div class="grid2">'+nomes.map(n=>{const x=E[n];if(!x)return"";const anos=Object.keys(x.anos||{}).sort().reverse(),a=x.anos?.[anos[0]];
+  return `<div style="${cv(n)}"><h3 style="display:flex;align-items:center;gap:8px;font-size:16px">${mini(n)}${esc(n)}${anos[0]?` <small style="color:var(--mut);font-weight:500">· ${anos[0]}</small>`:""}</h3>
+  ${a?`<div class="emk"><div><b>${brl(a.empenhado)}</b><span>empenhado</span></div><div><b>${brl(a.pago)}</b><span>pago</span></div><div><b>${a.empenhado?Math.round(100*a.pago/a.empenhado):0}%</b><span>já pago</span></div></div>`:'<p class="empty">Nenhuma emenda encontrada no Portal.</p>'}
+  ${(x.locais||[]).slice(0,6).map(l=>`<div class="eml"><b>${esc(l.local)}</b><span>${brl(l.empenhado)}</span><div class="bar"><i style="width:${l.empenhado?Math.min(100,100*l.pago/l.empenhado):0}%"></i></div><small>${l.n} emenda${l.n>1?"s":""} · ${brl(l.pago)} pagos</small></div>`).join("")}</div>`}).join("")+'</div>'}
+function relmes(){const L=D.relatorios_mes||[],s=$("relmsel"),v=s.value;
+ s.innerHTML=L.map(x=>`<option value="${x.mes}">${esc(x.nome.charAt(0).toUpperCase()+x.nome.slice(1))}${x.pronto?" (guardado)":""}</option>`).join("");if(v&&L.some(x=>x.mes===v))s.value=v}
+
+/* ---------- divisão das pautas na equipe ---------- */
+let fresp="";
+const respDe=r=>(D.responsaveis||{})[r.chave]?.nome||"";
+const filtroResp=r=>!fresp||(fresp==="-"?!respDe(r):respDe(r)===fresp);
+function frespOpts(){const E=D.equipe||[],s=$("fresp");s.hidden=!E.length;if(!E.length){fresp="";return}
+ s.innerHTML=[["","Todas as pautas"],["-","Sem responsável"],...E.map(x=>[x,"Com "+x])].map(([v,t])=>`<option value="${esc(v)}" ${v===fresp?"selected":""}>${esc(t)}</option>`).join("")}
+async function definirResp(k,nome){D.responsaveis=D.responsaveis||{};const r=D.ranking.find(x=>x.chave===k);
+ if(nome)D.responsaveis[k]={nome,quando:loc(new Date()),titulo:r?.titulo||""};else delete D.responsaveis[k];
+ if(D.demo){try{localStorage.setItem("monitor-resp",JSON.stringify(D.responsaveis))}catch(e){}}
+ else{try{const x=await fetch("api/responsavel",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chave:k,nome,titulo:r?.titulo||""})});if(!x.ok)throw 0}
+  catch(e){toast({tipo:"andou",titulo:"Não foi possível salvar",deputado:"Monitor",texto:"O monitor está ligado? Tente de novo."})}}
+ toast({tipo:"novo",titulo:nome?"Pauta com "+nome:"Responsável retirado",deputado:"Equipe",texto:r?.titulo||""});abas();feat();news()}
+
+/* ---------- texto pronto para comentar ---------- */
+let txtR=null,txtDep="",txtTom="post",txtVar=0;
+function abrirTexto(k){txtR=D.ranking.find(x=>x.chave===k);if(!txtR)return;
+ txtDep=meus().slice().sort((a,b)=>(txtR.deputados[b]?.nota||0)-(txtR.deputados[a]?.nota||0))[0];txtVar=0;renderTexto();$("txt").showModal()}
+function renderTexto(){const r=txtR;
+ $("txtdep").innerHTML=D.deputados.map(d=>`<button data-dep="${esc(d.nome)}" aria-pressed="${d.nome===txtDep}">${esc(d.nome.split(" ")[0])}</button>`).join("");
+ document.querySelectorAll("#txttom button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tom===txtTom));
+ $("txtn").textContent=(r.delicada?"⚠️ Tema delicado: revise o tom com cuidado. ":"")+"Notícia: "+r.titulo;
+ $("txta").value=gerarTexto(r,txtDep,txtTom,txtVar);$("txtw").href=waLink($("txta").value)}
+const capi=s=>s?s.charAt(0).toUpperCase()+s.slice(1):s;
+const minus=s=>s?s.charAt(0).toLowerCase()+s.slice(1):s;
+const hashtag=s=>"#"+String(s).split(/[\s-]+/).filter(Boolean).map(capi).join("").replace(/[^\p{L}\p{N}]/gu,"");
+function gerarTexto(r,n,tom,v){const d=D.deputados.find(x=>x.nome===n)||{},t=r.deputados[n]||{projetos:[],motivos:[]},pn=n.split(" ")[0],ela=fem(n);
+ const pj=(t.projetos||[])[0],P=pj&&D.projetos.find(x=>x.identificacao===pj.identificacao);
+ const tema=(t.temas||(t.motivos||[]).find(m=>m.startsWith("temas: "))?.slice(7).split(", ")||[])[0]||"";
+ const base=(t.base||(t.motivos||[]).find(m=>m.startsWith("base: "))?.slice(6).split(", ")||[])[0]||"";
+ const sobre=r.titulo.replace(/[.!]+$/,""),sigla=[d.partido,d.uf].filter(Boolean).join("-"),sobrio=r.delicada;
+ const nomePj=pj?pj.identificacao+(pj.apelido?" ("+pj.apelido+")":""):"";
+ const ementa=P?.ementa?minus(P.ementa.replace(/\.$/,"")):"";
+ const gancho=pj?`Esse assunto tem tudo a ver com o ${nomePj}, que defendo na Câmara.${ementa?" A proposta "+ementa.replace(/^dispõe sobre/i,"trata de")+".":""}`
+  :base?`${base} faz parte da nossa base e merece toda a atenção.`
+  :tema?`${capi(tema)} é uma das bandeiras do meu mandato.`:`É um tema que acompanho de perto.`;
+ const posicao=pj?["Sigo trabalhando para que essa proposta avance e chegue a quem precisa.","Vou continuar lutando para que ela seja aprovada o quanto antes.","É por isso que sigo cobrando a votação dessa proposta."][v%3]
+  :base?[`Estou acompanhando de perto e à disposição de ${base}.`,`Conte comigo para levar as demandas de ${base} a Brasília.`,`Seguimos juntos por ${base}.`][v%3]
+  :tema?["Vou continuar atuando nesse tema em Brasília, com diálogo e responsabilidade.","Esse debate precisa de seriedade, e é assim que sigo atuando.","Seguimos firmes nessa pauta na Câmara."][v%3]
+  :["Sigo acompanhando e trabalhando com responsabilidade.","Esse debate importa para todos nós.","Seguimos atentos."][v%3];
+ const abre=sobrio?"":["📢 ","👀 ","📌 "][v%3];
+ const fecha=sobrio?"":["Conte comigo!","Vamos juntos!","Sigo à disposição para ouvir vocês."][v%3];
+ const tags=[tema&&hashtag(tema),base&&hashtag(base),hashtag(n)].filter(Boolean).join(" ");
+ if(tom==="nota"){const autor=(ela?"A deputada federal ":"O deputado federal ")+n+(sigla?" ("+sigla+")":"");
+  return `*${autor} comenta: ${sobre}*\n\n“${gancho} ${posicao}”\n\n${pj?(ela?"A deputada":"O deputado")+" acompanha o "+nomePj+" na Câmara dos Deputados.":(ela?"A deputada":"O deputado")+" segue acompanhando o tema em Brasília."}${/^https?:/.test(r.link)?"\n\n"+r.link:""}`}
+ if(tom==="video"){return `🎬 Roteiro de vídeo (cerca de 30 segundos)\n\nAbertura:\n${["Oi, pessoal! Aqui é ","Fala, pessoal! ","Olá! Aqui é "][v%3]}${ela?"a":"o"} ${pn}.\n\nMensagem:\nVocês devem ter visto a notícia: “${sobre}”. ${gancho} ${posicao}\n\nFechamento:\n${fecha||"Obrigad"+(ela?"a":"o")+"."} Me conta nos comentários o que você pensa sobre isso.`}
+ return `${abre}${sobre}.\n\n${gancho}\n\n${posicao}${fecha?"\n\n"+fecha:""}\n\n${tags}`}
+function tudo(){atualizacao();intro();perfis();ativ();recentes();ultimas();qnews();frespOpts();comp();emendas();relmes();abas();feat();news();desemp();agenda();plenario();ntfs();prjs();fotosQuebradas();if(!$("tv").hidden)tvRender()}
 
 const minutos=t=>{const[a,b]=String(t||"0:0").split(":").map(Number);return a*60+b};
 function silencio(){const a=D?.alertas;if(!a?.silencio)return false;const d=new Date(),m=d.getHours()*60+d.getMinutes(),de=minutos(a.silencio_de),ate=minutos(a.silencio_ate);
@@ -960,7 +1122,16 @@ async function agir(b){
  if(ocultas&&!D.ranking.some(x=>marca(x)))ocultas=false;
  tudo();
 }
-["feat","news"].forEach(id=>$(id).addEventListener("click",e=>{const b=e.target.closest("button[data-act]");if(b){e.preventDefault();agir(b)}}));
+["feat","news"].forEach(id=>{$(id).addEventListener("click",e=>{const b=e.target.closest("button[data-act]");if(!b)return;e.preventDefault();if(b.dataset.act==="texto")abrirTexto(b.dataset.k);else agir(b)});
+ $(id).addEventListener("change",e=>{const s=e.target.closest("select.resp");if(s)definirResp(s.dataset.k,s.value)})});
+$("fresp").addEventListener("change",()=>{fresp=$("fresp").value;feat();news()});
+$("agseg").addEventListener("click",e=>{const b=e.target.closest("button");if(b){modoAg=b.dataset.ag;agenda();fotosQuebradas()}});
+$("relmb").onclick=()=>{if(D.demo){toast({tipo:"novo",titulo:"Exemplo",deputado:"Monitor",texto:"No computador instalado, este botão abre o PDF do mês escolhido."});return}const m=$("relmsel").value;if(m)window.open("api/relatorio-mes?m="+m,"_blank")};
+$("txtdep").addEventListener("click",e=>{const b=e.target.closest("button");if(b){txtDep=b.dataset.dep;renderTexto()}});
+$("txttom").addEventListener("click",e=>{const b=e.target.closest("button");if(b){txtTom=b.dataset.tom;renderTexto()}});
+$("txtr").onclick=()=>{txtVar++;renderTexto()};$("txtx").onclick=()=>$("txt").close();
+$("txta").addEventListener("input",()=>$("txtw").href=waLink($("txta").value));
+$("txtc").onclick=async()=>{const t=$("txta").value;try{await navigator.clipboard.writeText(t)}catch(e){$("txta").select();document.execCommand("copy")}toast({tipo:"novo",titulo:"Texto copiado",deputado:"Texto pronto",texto:"É só colar onde for publicar."})};
 $("ocb").onclick=()=>{ocultas=!ocultas;feat();news();$("feat").scrollIntoView({behavior:"smooth",block:"start"})};
 $("abas").addEventListener("click",e=>{const b=e.target.closest("button");if(b){aba=b.dataset.aba;abas();feat();news()}});
 async function recortar(file){const url=URL.createObjectURL(file);try{const img=new Image();img.src=url;await img.decode();
@@ -1005,20 +1176,24 @@ $("impIn").addEventListener("change",async()=>{const f=$("impIn").files[0];if(!f
  catch(e){toast({tipo:"andou",titulo:"Não foi possível importar",deputado:"Monitor",texto:"Use o arquivo gerado em Exportar configurações. "+(e.message||"")})}});
 async function abrirCfg(){
  let C;
- if(D.demo)C={deputados:D.deputados.map(d=>({nome:d.nome,temas:(d.temas||[]).join(", "),projetos:D.projetos.filter(p=>p.deputado===d.nome&&p.apelido).map(p=>p.identificacao+" ; "+p.apelido).join("\n")})),alertas:{...D.alertas},sem_relacao:[...(D.sem_relacao||[])]};
+ if(D.demo)C={equipe:(D.equipe||[]).join(", "),transparencia_chave:"",deputados:D.deputados.map(d=>({nome:d.nome,temas:(d.temas||[]).join(", "),cidades:(d.cidades||[]).join(", "),projetos:D.projetos.filter(p=>p.deputado===d.nome&&p.apelido).map(p=>p.identificacao+" ; "+p.apelido).join("\n")})),alertas:{...D.alertas},sem_relacao:[...(D.sem_relacao||[])]};
  else{try{C=await (await fetch("api/config",{cache:"no-store"})).json()}catch(e){toast({tipo:"andou",titulo:"Não abriu as configurações",deputado:"Monitor",texto:"Tente de novo em instantes."});return}}
  $("cfgbody").innerHTML=C.deputados.map((d,i)=>`<section class="cfgdep" style="${cv(d.nome)}"><h3>${mini(d.nome,"width:32px;height:32px;font-size:12px")}${esc(d.nome)}</h3>
   <label for="t${i}">Temas e bandeiras</label><input id="t${i}" value="${esc(d.temas)}" placeholder="saúde, educação, agro"><small>Separe por vírgula.</small>
+  <label for="c${i}">Cidades da base eleitoral</label><input id="c${i}" value="${esc(d.cidades||"")}" placeholder="${i?"Rio Verde, Jataí":"Jaú, Ribeirão Preto"}"><small>Notícias dessas cidades ganham pontos no termômetro e aparecem com o selo Base.</small>
   <label for="p${i}">Projetos com apelido ou palavras-chave (opcional)</label><textarea id="p${i}" placeholder="PL 1234/2023 ; Merenda ; merenda escolar, alimentação">${esc(d.projetos)}</textarea>
-  <small>Um por linha: número ; apelido ; palavras-chave. Também vale o link da página de um projeto de outra casa. Projetos que não são de autoria dele${fem(d.nome)?"a":""} também podem entrar aqui.</small></section>`).join("")+cfgExtras(C);
+  <small>Um por linha: número ; apelido ; palavras-chave. Também vale o link da página de um projeto de outra casa. Projetos que não são de autoria dele${fem(d.nome)?"a":""} também podem entrar aqui.</small></section>`).join("")+cfgExtras(C)+`<section class="cfgdep" style="--c1:#0ea5e9;--c2:#6366f1"><h3>Equipe</h3><label for="ceq">Nomes de quem comenta as pautas</label><input id="ceq" value="${esc(C.equipe||"")}" placeholder="Ana, Rafaela, João"><small>Separe por vírgula. Em cada notícia aparece “Quem comenta?” para dividir as pautas.</small></section>
+  <section class="cfgdep" style="--c1:#16a34a;--c2:#84cc16"><h3>Emendas (Portal da Transparência)</h3><label for="ctr">Chave da API</label><input id="ctr" value="${esc(C.transparencia_chave||"")}" placeholder="cole aqui a chave que chegou por e-mail" autocomplete="off">
+  <small>Gratuita: cadastre um e-mail em <a href="https://portaldatransparencia.gov.br/api-de-dados/cadastrar-email" target="_blank" rel="noopener">portaldatransparencia.gov.br/api-de-dados/cadastrar-email</a> e cole a chave aqui.</small></section>`;
  cfgAtual=C;corrs();fotosQuebradas();$("cfg").showModal();
 }
 async function salvarCfg(){
- const deps=cfgAtual.deputados.map((_,i)=>({temas:$("t"+i).value,projetos:$("p"+i).value}));
+ const deps=cfgAtual.deputados.map((_,i)=>({temas:$("t"+i).value,cidades:$("c"+i).value,projetos:$("p"+i).value}));
+ const equipe=$("ceq").value,transparencia_chave=$("ctr").value;
  const alertas={som:$("asom").checked,silencio:$("asil").checked,silencio_de:$("ade").value||"22:00",silencio_ate:$("aate").value||"07:00"};
- if(D.demo){D.alertas=alertas;D.sem_relacao=cfgAtual.sem_relacao;deps.forEach((d,i)=>{if(D.deputados[i])D.deputados[i].temas=d.temas.split(",").map(x=>x.trim()).filter(Boolean)});$("cfg").close();tudo();toast({tipo:"novo",titulo:"Configurações salvas",deputado:"Exemplo",texto:"No computador instalado, o monitor refaz a verificação com os novos temas."});return}
+ if(D.demo){D.alertas=alertas;D.sem_relacao=cfgAtual.sem_relacao;D.equipe=equipe.split(",").map(x=>x.trim()).filter(Boolean);deps.forEach((d,i)=>{if(D.deputados[i]){D.deputados[i].temas=d.temas.split(",").map(x=>x.trim()).filter(Boolean);D.deputados[i].cidades=d.cidades.split(",").map(x=>x.trim()).filter(Boolean)}});$("cfg").close();tudo();toast({tipo:"novo",titulo:"Configurações salvas",deputado:"Exemplo",texto:"No computador instalado, o monitor refaz a verificação com os novos temas."});return}
  $("cfgs").disabled=true;$("cfgs").textContent="Salvando…";
- try{const r=await (await fetch("api/config",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({deputados:deps,alertas,sem_relacao:cfgAtual.sem_relacao})})).json();
+ try{const r=await (await fetch("api/config",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({deputados:deps,alertas,sem_relacao:cfgAtual.sem_relacao,equipe,transparencia_chave})})).json();
   D.alertas=alertas;$("cfg").close();toast(r.ok?{tipo:"novo",titulo:"Configurações salvas",deputado:"Monitor",texto:"Verificando de novo com os novos temas e projetos."}:{tipo:"andou",titulo:"Salvo, mas alguns projetos não foram encontrados",deputado:"Monitor",texto:r.erros.join(" · ")});
   D.rodando=true;tudo()}
  catch(e){toast({tipo:"andou",titulo:"Não foi possível salvar",deputado:"Monitor",texto:"O monitor está ligado? Tente de novo."})}
@@ -1041,6 +1216,10 @@ function relatorio(){const nomes=meus(),ag=Date.now(),sem=periodo==="semana",N=s
  sec("📈",sem?"Projetos que andaram na semana":"Projetos que andaram (24 h)",D.projetos.filter(p=>nomes.includes(p.deputado)&&dias(p.mudou_em)<=N).map(p=>({t:p.identificacao+(p.apelido?" · "+p.apelido:""),sub:(p.senado?.eventos?.[0]&&dias(p.senado.eventos[0].data)<=N?"Senado: "+p.senado.eventos[0].texto:(p.tramitacao||p.situacao||""))+" · "+p.deputado,cor:pal(p.deputado)[0]})),"Nenhum.");
  const pauta=(D.agenda||[]).filter(a=>nomes.includes(a.deputado)&&(new Date(a.data)-ag)<(sem?7:3)*864e5);
  if(pauta.length)sec("📅","Na pauta",pauta.slice(0,6).map(a=>({t:a.identificacao+(a.apelido?" · "+a.apelido:""),sub:quando(a.data)+" · "+a.orgao+" · "+a.deputado,cor:pal(a.deputado)[0]})));
+ const rel=(D.relatorias||[]).filter(a=>nomes.includes(a.deputado)&&(new Date(a.data)-ag)<(sem?7:3)*864e5);
+ if(rel.length)sec("⚖️","Relatorias em pauta",rel.slice(0,5).map(a=>({t:a.identificacao+" · "+(fem(a.deputado)?"relatora: ":"relator: ")+a.deputado,sub:quando(a.data)+" · "+a.orgao,cor:pal(a.deputado)[0]})));
+ const reu=(D.reunioes||[]).filter(a=>nomes.includes(a.deputado)&&(sem?(new Date(a.data)-ag)<7*864e5:ehHoje(a.data)));
+ if(reu.length)sec("🏛️",sem?"Reuniões das comissões deles":"Comissões hoje",reu.slice(0,6).map(a=>({t:a.orgao+" · "+a.tipo,sub:quando(a.data)+" · "+a.deputado+" ("+a.cargo+")",cor:pal(a.deputado)[0]})));
  const V=votacoesAgrupadas(nomes,N);
  if(V.length||sem)sec("🗳️",sem?"Votações nominais no plenário":"Votações de hoje",V.slice(0,8).map(v=>({t:(v.proposicao?v.proposicao+" · ":"")+v.descricao,sub:nomes.map(n=>n.split(" ")[0]+": "+(v.votos[n]||"—")).join(" · ")+" · "+diaCurto(v.data),cor:COR_VOTO[v.votos[nomes[0]]]||"#868e96"})),"Nenhuma votação nominal no período.");
  if(sem){const Dc=(D.discursos||[]).filter(d=>nomes.includes(d.deputado)&&dias(d.data)<=7);

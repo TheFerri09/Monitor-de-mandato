@@ -2,7 +2,7 @@
 
 ## ⬇️ Baixar o programa
 
-Escolha o seu computador. Os links sempre baixam a versão mais nova. Versão atual: **2.8.0**
+Escolha o seu computador. Os links sempre baixam a versão mais nova. Versão atual: **2.9.0**
 
 | | Computador | Download | Como instalar |
 |---|---|---|---|
@@ -23,7 +23,13 @@ Painel para Windows e Mac que acompanha o deputado federal **Baleia Rossi** e a 
 - **votações nominais** no plenário (como cada um votou), **discursos** e **participação** nas votações;
 - outros parlamentares citados nas mesmas notícias;
 - **relatório da semana** (imagem, texto para WhatsApp ou PDF), **modo TV** e painel de **desempenho** (pautas boas × comentadas);
-- atualização automática a partir das versões publicadas neste repositório.
+- **relatorias** em pauta e **reuniões das comissões** de que cada um faz parte;
+- **comparativo** de presença, alinhamento com o partido e projetos apresentados × médias do partido, do estado e da Câmara;
+- notícias das **cidades da base eleitoral**, **texto pronto** para comentar e **divisão das pautas** na equipe;
+- **relatório do mês em PDF**, gerado sozinho no dia 1º;
+- **emendas parlamentares** (Portal da Transparência, com chave gratuita);
+- tema claro, escuro ou automático;
+- atualização automática a cada 5 minutos.
 
 ## Instalar
 
@@ -36,12 +42,14 @@ Não precisa instalar o Python: ele vai junto.
 
 ## Como funciona a atualização automática
 
-A cada 6 horas (e no botão **Procurar atualização**), o programa lê o arquivo [`atualizacao.json`](atualizacao.json)
-da branch `main` deste repositório. Se a versão dele for mais nova que a instalada:
+A cada 5 minutos (e no botão **Procurar atualização**), o programa lê o `atualizacao.json` da branch `main`
+do repositório público de versões (`TheFerri09/Monitor-de-mandato-versoes`) e, se ele não responder, deste repositório.
+Se a versão for mais nova que a instalada:
 
-1. baixa o instalador indicado em `url` (Windows) ou em `mac.url` (Mac) — só aceita endereços deste repositório;
+1. baixa o instalador indicado em `url` (Windows) ou em `mac.url` (Mac) — só aceita endereços do mesmo repositório do `atualizacao.json`;
 2. confere o `sha256`; se não bater, cancela;
-3. roda o instalador em modo silencioso (Windows: `/S /D=<pasta>`; Mac: `Instalar.command` com `SILENCIOSO=1`), que desliga o monitor, troca os arquivos e liga de novo.
+3. roda o instalador em modo silencioso (Windows: `/S /D=<pasta>`; Mac: `Instalar.command` com `SILENCIOSO=1`), fecha o monitor, e o instalador troca os arquivos e liga de novo;
+4. se não pegar, tenta de novo depois de 30 minutos (até 6 vezes). A tela aberta no navegador se recarrega sozinha na versão nova.
 
 `config.json` e a pasta `dados\` (temas, avisos, fotos) nunca são apagados.
 
@@ -52,12 +60,14 @@ da branch `main` deste repositório. Se a versão dele for mais nova que a insta
    no Linux ou no WSL, com `curl`, `unzip` e `makensis` instalados:
 
    ```bash
-   ./publicar.sh notas.txt
+   ./publicar.sh notas.txt ../Monitor-de-mandato-versoes
    ```
+
+   O segundo argumento é a pasta do clone do repositório público de versões: ele recebe os instaladores e o `atualizacao.json` com os links dele.
 
    Ele gera os instaladores de Windows e Mac, coloca em `versoes/` com nomes fixos (`Termometro-Windows.exe` e `Termometro-Mac.zip`, para os links de download não mudarem) e atualiza o `atualizacao.json` e a versão no topo deste README.
    O do Mac baixa o Python de `releases.astral.sh` (python-build-standalone).
-3. Faça commit e push na `main`. Em até 6 horas os computadores instalados se atualizam sozinhos.
+3. Faça commit e push na `main` dos dois repositórios. Em cerca de 10 minutos os computadores ligados se atualizam sozinhos.
 
 Para só gerar o instalador, sem publicar: `./construir.sh`.
 

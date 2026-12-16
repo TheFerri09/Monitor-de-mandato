@@ -38,8 +38,11 @@ from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSAO = "2.8.0"
-REPO_ATUALIZACAO = "TheFerri09/Monitor-de-mandato"  # repositório no GitHub onde ficam as versões novas
+VERSAO = "2.9.0"
+# Repositórios no GitHub onde ficam as versões novas, na ordem em que são procurados.
+# O primeiro é público e guarda só os instaladores; o segundo (o do código) pode virar privado.
+REPOS_ATUALIZACAO = ["TheFerri09/Monitor-de-mandato-versoes", "TheFerri09/Monitor-de-mandato"]
+REPO_ATUALIZACAO = REPOS_ATUALIZACAO[0]
 BASE = os.path.dirname(os.path.abspath(__file__))
 CONFIG = os.environ.get("MONITOR_CONFIG", os.path.join(BASE, "config.json"))
 DADOS = os.path.join(BASE, "dados")
@@ -64,7 +67,7 @@ DELICADAS = ["morte", "morre", "morreu", "tragedia", "assassin", "estupro", "esc
 
 
 def novo_deputado(nome):
-    return {"nome": nome, "id": None, "auto": True, "desde": "2015-01-01", "temas": [], "projetos": []}
+    return {"nome": nome, "id": None, "auto": True, "desde": "2015-01-01", "temas": [], "cidades": [], "projetos": []}
 
 
 PADRAO = {
@@ -76,6 +79,8 @@ PADRAO = {
     "alertas": {"silencio": True, "silencio_de": "22:00", "silencio_ate": "07:00", "som": True},
     "atualizacao": {"automatica": True},
     "sem_relacao": [],  # ligações notícia-projeto que o usuário marcou como "não tem relação"
+    "equipe": [],       # nomes da equipe, para dividir quem comenta cada pauta
+    "transparencia_chave": "",  # chave gratuita da API do Portal da Transparência (emendas)
 }
 
 TRAVA = threading.Lock()      # protege o estado
@@ -141,8 +146,8 @@ def contexto_ssl():
     return ctx
 
 
-def http_get(url, accept=None, timeout=25):
-    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": accept or "*/*"})
+def http_get(url, accept=None, timeout=25, headers=None):
+    req = urllib.request.Request(url, headers=dict({"User-Agent": UA, "Accept": accept or "*/*"}, **(headers or {})))
     with urllib.request.urlopen(req, timeout=timeout, context=contexto_ssl()) as r:
         return r.read()
 
@@ -468,9 +473,12 @@ def config_para_tela():
                 continue
             linhas.append(" ; ".join([p.get("url") if p.get("tipo") == "pagina" else p.get("identificacao", ""),
                                       p.get("apelido", ""), ", ".join(p.get("palavras_chave", []))]).rstrip(" ;"))
-        saida.append({"nome": d["nome"], "temas": ", ".join(d.get("temas", [])), "projetos": "\n".join(linhas)})
+        saida.append({"nome": d["nome"], "temas": ", ".join(d.get("temas", [])), "cidades": ", ".join(d.get("cidades", [])),
+                      "projetos": "\n".join(linhas)})
+    ch = cfg.get("transparencia_chave") or ""
     return {"deputados": saida, "alertas": cfg.get("alertas", PADRAO["alertas"]),
-            "sem_relacao": cfg.get("sem_relacao", [])}
+            "sem_relacao": cfg.get("sem_relacao", []), "equipe": ", ".join(cfg.get("equipe", [])),
+            "transparencia_chave": ("•" * 8 + ch[-4:]) if ch else ""}
 
 
 def salvar_config_da_tela(dados):
@@ -484,6 +492,8 @@ def _salvar_config(dados):
     for i, novo in enumerate(dados.get("deputados", [])[: len(cfg["deputados"])]):
         dep = cfg["deputados"][i]
         dep["temas"] = lista(novo.get("temas", ""))
+        if "cidades" in novo:
+            dep["cidades"] = lista(novo.get("cidades", ""))[:12]
         listados = []
         for linha in str(novo.get("projetos", "")).splitlines():
             if not linha.strip():
@@ -510,6 +520,11 @@ def _salvar_config(dados):
         hora = lambda v, p: v if re.match(r"^\d{2}:\d{2}$", str(v)) else p
         cfg["alertas"] = {"silencio": bool(al.get("silencio")), "som": bool(al.get("som")),
                           "silencio_de": hora(al.get("silencio_de"), "22:00"), "silencio_ate": hora(al.get("silencio_ate"), "07:00")}
+    if "equipe" in dados:
+        cfg["equipe"] = lista(str(dados.get("equipe") or ""))[:20]
+    ch = str(dados.get("transparencia_chave") or "").strip()
+    if "transparencia_chave" in dados and "•" not in ch:  # "••••1234" = a chave já guardada, sem mudança
+        cfg["transparencia_chave"] = ch
     if isinstance(dados.get("sem_relacao"), list):  # o usuário pode desfazer correções
         cfg["sem_relacao"] = [b for b in dados["sem_relacao"] if isinstance(b, dict)]
     gravar_json(CONFIG, cfg)
@@ -529,6 +544,7 @@ def importar_config(dados):
             if not dep:
                 continue
             dep["temas"] = [str(t) for t in novo.get("temas", []) if str(t).strip()] or dep.get("temas", [])
+            dep["cidades"] = [str(t) for t in novo.get("cidades", []) if str(t).strip()] or dep.get("cidades", [])
             dep["id"] = dep.get("id") or novo.get("id")
             existentes = {chave_de(p): p for p in dep["projetos"]}
             n = 0
@@ -548,6 +564,10 @@ def importar_config(dados):
                                           pl(n, "projeto ajustado", "projetos ajustados")))
         if isinstance(dados.get("alertas"), dict):
             cfg["alertas"] = dict(cfg.get("alertas", {}), **dados["alertas"])
+        if isinstance(dados.get("equipe"), list) and dados["equipe"]:
+            cfg["equipe"] = [str(x) for x in dados["equipe"]][:20]
+        if dados.get("transparencia_chave") and not cfg.get("transparencia_chave"):
+            cfg["transparencia_chave"] = str(dados["transparencia_chave"])
         vistos = {(b.get("deputado"), b.get("projeto"), b.get("motivo")) for b in cfg.get("sem_relacao", [])}
         for b in dados.get("sem_relacao", []):
             if isinstance(b, dict) and (b.get("deputado"), b.get("projeto"), b.get("motivo")) not in vistos:
@@ -594,6 +614,22 @@ def marcar(dados):
             del marcas[k]
         gravar_json(ESTADO, e)
     return True
+
+
+def definir_responsavel(dados):
+    """Quem da equipe vai comentar a notícia (nome vazio = ninguém)."""
+    ch, nome = str(dados.get("chave") or ""), str(dados.get("nome") or "").strip()[:60]
+    with TRAVA:
+        e = ler_json(ESTADO, {})
+        resp = e.setdefault("responsaveis", {})
+        if nome:
+            resp[ch] = {"nome": nome, "quando": agora_iso(), "titulo": str(dados.get("titulo") or "")[:300]}
+        else:
+            resp.pop(ch, None)
+        limite = (datetime.now() - timedelta(days=10)).isoformat()
+        for k in [k for k, v in resp.items() if v.get("quando", "") < limite]:
+            del resp[k]
+        gravar_json(ESTADO, e)
 
 
 def verificar_projetos(cfg, estado):
@@ -675,8 +711,45 @@ def verificar_projetos(cfg, estado):
     juntar_config(cfg)
 
 
+def verificar_comissoes(cfg, estado):
+    """Comissões e órgãos de que cada um faz parte hoje (titular, suplente, presidente...). Uma vez por dia."""
+    hoje = datetime.now().strftime("%Y-%m-%d")
+    if estado.get("comissoes_em", "")[:10] == hoje:
+        return
+    com = {}
+    for dep in cfg["deputados"]:
+        if not dep.get("id"):
+            continue
+        itens = paginas("%s/deputados/%s/orgaos?%s" % (CAMARA_API, dep["id"], urllib.parse.urlencode(
+            {"dataInicio": hoje, "ordem": "ASC", "ordenarPor": "dataInicio", "itens": 100})), 3)
+        vistos = {}
+        for o in itens:
+            if (o.get("dataFim") or "9999")[:10] < hoje or not o.get("idOrgao"):
+                continue
+            cargo = o.get("titulo") or ""
+            atual = vistos.get(o["idOrgao"])
+            if atual and "titular" not in norm(atual["cargo"]) and "president" not in norm(atual["cargo"]):
+                atual["cargo"] = cargo or atual["cargo"]
+                continue
+            if not atual:
+                vistos[o["idOrgao"]] = {"id": o["idOrgao"], "sigla": o.get("siglaOrgao") or "", "cargo": cargo,
+                                        "nome": o.get("nomePublicacao") or o.get("nomeOrgao") or ""}
+        com[dep["nome"]] = sorted(vistos.values(), key=lambda x: (0 if "president" in norm(x["cargo"]) else
+                                                                    1 if "titular" in norm(x["cargo"]) else 2, x["sigla"]))
+    estado["comissoes"] = com
+    estado["comissoes_em"] = agora_iso()
+    log("Comissões: " + ", ".join("%s %d" % (k, len(v)) for k, v in com.items()))
+
+
+def ident_pauta(prop):
+    prop = prop or {}
+    if prop.get("siglaTipo") and prop.get("numero"):
+        return "%s %s/%s" % (prop["siglaTipo"], prop["numero"], prop.get("ano") or "")
+    return ""
+
+
 def verificar_agenda(cfg, estado):
-    """Pauta da semana: avisa quando um projeto deles entra na pauta de uma comissão ou do plenário."""
+    """Pauta da semana: projetos deles na pauta, relatorias deles em pauta e reuniões das comissões de que fazem parte."""
     agora = datetime.now()
     if estado.get("agenda_em", "") > (agora - timedelta(hours=6)).isoformat():
         return
@@ -685,60 +758,93 @@ def verificar_agenda(cfg, estado):
         for p in dep["projetos"]:
             if p.get("tipo") == "camara" and p.get("id"):
                 meus.setdefault(p["id"], []).append((dep["nome"], p))
-    if not meus:
+    ids_dep = {d["id"]: d["nome"] for d in cfg["deputados"] if d.get("id")}
+    if not meus and not ids_dep:
         return
+    minhas_com = {}  # id do órgão -> [(deputado, cargo)]
+    for nome, lista_c in estado.get("comissoes", {}).items():
+        for c in lista_c:
+            minhas_com.setdefault(c["id"], []).append((nome, c["cargo"]))
     url = "%s/eventos?%s" % (CAMARA_API, urllib.parse.urlencode({
         "dataInicio": agora.strftime("%Y-%m-%d"), "dataFim": (agora + timedelta(days=7)).strftime("%Y-%m-%d"),
         "itens": 100, "ordem": "ASC", "ordenarPor": "dataHoraInicio"}))
-    eventos, paginas = [], 0
-    while url and paginas < 10:
-        r = http_json(url)
-        eventos += r.get("dados", [])
-        url = next((l["href"] for l in r.get("links", []) if l.get("rel") == "next"), None)
-        paginas += 1
-    agenda, consultas = [], 0
+    eventos = paginas(url, 10)
+    agenda, relatorias, reunioes, consultas = [], [], [], 0
     for ev in eventos:
-        if "deliberativ" not in norm(ev.get("descricaoTipo")) or "cancelad" in norm(ev.get("situacao")):
-            continue
-        if consultas >= 200:
-            break
-        consultas += 1
-        try:
-            pauta = http_json("%s/eventos/%s/pauta" % (CAMARA_API, ev["id"])).get("dados", [])
-        except Exception as e:
-            log("ERRO na pauta do evento %s: %s" % (ev.get("id"), e))
+        if "cancelad" in norm(ev.get("situacao")):
             continue
         orgao = ", ".join(o.get("sigla") or "" for o in ev.get("orgaos", []) if o.get("sigla")) or "Câmara"
         nome_org = ", ".join(o.get("nome") or "" for o in ev.get("orgaos", []) if o.get("nome"))
+        link = "https://www.camara.leg.br/evento-legislativo/%s" % ev["id"]
+        membros = [x for o in ev.get("orgaos", []) for x in minhas_com.get(o.get("id"), [])]
+        pauta = []
+        if "deliberativ" in norm(ev.get("descricaoTipo")) and consultas < 200:
+            consultas += 1
+            try:
+                pauta = http_json("%s/eventos/%s/pauta" % (CAMARA_API, ev["id"])).get("dados", [])
+            except Exception as e:
+                log("ERRO na pauta do evento %s: %s" % (ev.get("id"), e))
+        base = {"evento": ev["id"], "data": ev.get("dataHoraInicio") or "", "orgao": orgao, "nome_orgao": nome_org,
+                "tipo": ev.get("descricaoTipo") or "", "situacao": ev.get("situacao") or "",
+                "local": (ev.get("localCamara") or {}).get("nome") or "", "link": link}
+        if membros:
+            for nome in sorted({m[0] for m in membros}):
+                reunioes.append(dict(base, deputado=nome, cargo=next(c for n, c in membros if n == nome),
+                                     descricao=(ev.get("descricao") or "")[:300], itens=len(pauta)))
         for it in pauta:
-            ids = {(it.get("proposicao_") or {}).get("id"), (it.get("proposicaoRelacionada_") or {}).get("id")}
+            prop = it.get("proposicao_") or {}
+            ids = {prop.get("id"), (it.get("proposicaoRelacionada_") or {}).get("id")}
             for pid in ids & set(meus):
                 for nome, p in meus[pid]:
-                    agenda.append({"evento": ev["id"], "pid": pid, "deputado": nome, "identificacao": p.get("identificacao"),
-                                   "apelido": p.get("apelido", ""), "ementa": p.get("ementa", ""), "data": ev.get("dataHoraInicio") or "",
-                                   "orgao": orgao, "nome_orgao": nome_org, "tipo": ev.get("descricaoTipo") or "",
-                                   "situacao": ev.get("situacao") or "", "local": (ev.get("localCamara") or {}).get("nome") or "",
-                                   "relator": (it.get("relator") or {}).get("nome") or "", "item": it.get("situacaoItem") or "",
-                                   "link": "https://www.camara.leg.br/evento-legislativo/%s" % ev["id"]})
+                    agenda.append(dict(base, pid=pid, deputado=nome, identificacao=p.get("identificacao"),
+                                       apelido=p.get("apelido", ""), ementa=p.get("ementa", ""),
+                                       relator=(it.get("relator") or {}).get("nome") or "", item=it.get("situacaoItem") or ""))
+            rel = it.get("relator") or {}
+            nome_rel = ids_dep.get(rel.get("id")) or next((n for n in ids_dep.values() if rel.get("nome") and norm(n) in norm(rel.get("nome"))), None)
+            if nome_rel and prop.get("id"):
+                relatorias.append(dict(base, pid=prop["id"], deputado=nome_rel, identificacao=ident_pauta(prop) or str(prop["id"]),
+                                       ementa=(prop.get("ementa") or "")[:400], item=it.get("situacaoItem") or "",
+                                       link_prop=link_camara(prop["id"])))
     agenda.sort(key=lambda a: a["data"])
+    relatorias.sort(key=lambda a: a["data"])
+    reunioes.sort(key=lambda a: a["data"])
     avisadas = estado.setdefault("agenda_avisadas", {})
+
+    def quando(d):
+        try:
+            return datetime.fromisoformat(d).strftime("%d/%m às %Hh%M")
+        except Exception:
+            return d
     for a in agenda:
         k = "%s|%s|%s" % (a["evento"], a["pid"], a["deputado"])
         if k in avisadas:
             continue
         avisadas[k] = agora_iso()
-        try:
-            quando = datetime.fromisoformat(a["data"]).strftime("%d/%m às %Hh%M")
-        except Exception:
-            quando = a["data"]
         notificar(cfg, estado, "agenda", a["deputado"], "Na pauta: %s%s" % (a["identificacao"], " (%s)" % a["apelido"] if a["apelido"] else ""),
-                  "%s · %s · %s%s" % (quando, a["orgao"], a["tipo"], " · Relator: " + a["relator"] if a["relator"] else ""), a["link"])
+                  "%s · %s · %s%s" % (quando(a["data"]), a["orgao"], a["tipo"], " · Relator: " + a["relator"] if a["relator"] else ""), a["link"])
+    for a in relatorias:
+        k = "rel|%s|%s|%s" % (a["evento"], a["pid"], a["deputado"])
+        if k in avisadas:
+            continue
+        avisadas[k] = agora_iso()
+        notificar(cfg, estado, "relatoria", a["deputado"], "Relatoria em pauta: %s" % a["identificacao"],
+                  "%s é %s · %s · %s · %s" % (a["deputado"].split()[0], "relatora" if "marussa" in norm(a["deputado"]) else "relator",
+                                              quando(a["data"]), a["orgao"], a["ementa"][:200]), a["link"])
     limite = (agora - timedelta(days=30)).isoformat()
     for k in [k for k, v in avisadas.items() if v < limite]:
         del avisadas[k]
+    hist = estado.setdefault("relatorias_hist", {})  # relatorias já vistas em pauta (para o relatório do mês)
+    for a in relatorias:
+        hist["%s|%s" % (a["pid"], a["deputado"])] = {k: a[k] for k in ("pid", "deputado", "identificacao", "ementa", "orgao", "data", "link_prop")}
+    limite180 = (agora - timedelta(days=180)).isoformat()
+    for k in [k for k, v in hist.items() if v.get("data", "") < limite180]:
+        del hist[k]
     estado["agenda"] = agenda
+    estado["relatorias"] = relatorias
+    estado["reunioes"] = reunioes[:80]
     estado["agenda_em"] = agora_iso()
-    log("Agenda: %d eventos olhados, %d itens dos projetos na pauta" % (consultas, len(agenda)))
+    log("Agenda: %d eventos, %d pautas olhadas, %d itens dos projetos, %d relatorias, %d reuniões nas comissões deles"
+        % (len(eventos), consultas, len(agenda), len(relatorias), len(reunioes)))
 
 
 def paginas(url, limite=10):
@@ -767,6 +873,8 @@ def verificar_mandato(cfg, estado):
     deps = {d["id"]: d["nome"] for d in cfg["deputados"] if d.get("id")}
     if not deps:
         return
+    partido_de = {d["id"]: d.get("partido") or "" for d in cfg["deputados"] if d.get("id")}
+    resumo_v = estado.setdefault("votacoes_resumo", {})  # quem votou em cada votação, por partido e estado (comparativo)
     # --- votações
     feitas = estado.setdefault("votacoes_vistas", {})
     votos = estado.setdefault("votos", [])
@@ -791,9 +899,22 @@ def verificar_mandato(cfg, estado):
         if not registros:
             continue  # votação simbólica: não tem voto por deputado
         por_id = {(r.get("deputado_") or {}).get("id"): r.get("tipoVoto") or "" for r in registros}
+        por_partido, por_uf, escolhas = {}, {}, {}
+        for r in registros:
+            dd = r.get("deputado_") or {}
+            sp, uf = dd.get("siglaPartido") or "", dd.get("siglaUf") or ""
+            por_partido[sp] = por_partido.get(sp, 0) + 1
+            por_uf[uf] = por_uf.get(uf, 0) + 1
+            if r.get("tipoVoto") in ("Sim", "Não"):
+                escolhas.setdefault(sp, {}).setdefault(r["tipoVoto"], 0)
+                escolhas[sp][r["tipoVoto"]] += 1
+        resumo_v[v["id"]] = {"data": feitas[v["id"]], "n": len(registros), "partido": por_partido, "uf": por_uf}
         for did, nome in deps.items():
             voto = por_id.get(did) or "Não votou"
-            item = {"votacao": v["id"], "deputado": nome, "voto": voto, "data": feitas[v["id"]],
+            esc = escolhas.get(partido_de.get(did), {})
+            empate = len(esc) == 2 and len(set(esc.values())) == 1
+            maioria = max(esc, key=esc.get) if sum(esc.values()) >= 3 and not empate else ""  # como a maioria do partido votou
+            item = {"votacao": v["id"], "deputado": nome, "voto": voto, "data": feitas[v["id"]], "maioria_partido": maioria,
                     "descricao": (v.get("descricao") or "")[:400], "proposicao": v.get("proposicaoObjeto") or "",
                     "aprovacao": v.get("aprovacao"),
                     "link": link_votacao(v)}
@@ -805,7 +926,9 @@ def verificar_mandato(cfg, estado):
     estado["votos"] = sorted([x for x in votos if x["data"] >= limite], key=lambda x: x["data"], reverse=True)[:400]
     for k in [k for k, d in feitas.items() if d < limite]:
         del feitas[k]
-    # --- discursos
+    for k in [k for k, d in resumo_v.items() if d.get("data", "") < limite]:
+        del resumo_v[k]
+    # --- discursos (junta com os já guardados: o relatório do mês precisa do mês inteiro)
     disc = []
     for did, nome in deps.items():
         try:
@@ -818,11 +941,18 @@ def verificar_mandato(cfg, estado):
                              "palavras": (d.get("keywords") or "")[:200], "link": d.get("urlTexto") or d.get("urlVideo") or ""})
         except Exception as e:
             log("ERRO nos discursos de %s: %s" % (nome, e))
-    estado["discursos"] = sorted(disc, key=lambda x: x["data"], reverse=True)[:60]
+    junto = {(d["deputado"], d["data"]): d for d in estado.get("discursos", []) + disc}
+    limite75 = (agora - timedelta(days=75)).isoformat()
+    estado["discursos"] = sorted([d for d in junto.values() if d["data"] >= limite75], key=lambda x: x["data"], reverse=True)[:200]
     # --- lista de parlamentares (para saber quem mais aparece nas notícias)
     if estado.get("parlamentares_em", "")[:10] != agora.strftime("%Y-%m-%d"):
         try:
             todos = paginas("%s/deputados?%s" % (CAMARA_API, urllib.parse.urlencode({"ordem": "ASC", "ordenarPor": "nome", "itens": 1000})), 3)
+            bp, bu = {}, {}
+            for d in todos:
+                bp[d.get("siglaPartido") or ""] = bp.get(d.get("siglaPartido") or "", 0) + 1
+                bu[d.get("siglaUf") or ""] = bu.get(d.get("siglaUf") or "", 0) + 1
+            estado["bancadas"] = {"total": len(todos), "partido": bp, "uf": bu}
             estado["parlamentares"] = [{"nome": d.get("nome"), "partido": d.get("siglaPartido") or "", "uf": d.get("siglaUf") or ""}
                                        for d in todos if d.get("nome") and d.get("id") not in deps]
             estado["parlamentares_em"] = agora_iso()
@@ -841,6 +971,163 @@ def participacao(estado, nomes, dias=30):
         saida[n] = {"total": len(vs), "votou": sum(1 for v in vs if v["voto"] not in ("Não votou", "")),
                     "sim": sum(1 for v in vs if v["voto"] == "Sim"), "nao": sum(1 for v in vs if v["voto"] == "Não")}
     return saida
+
+
+def contar_proposicoes(filtros):
+    """Total de proposições de um filtro, lido do link da última página (com 1 item por página)."""
+    q = urllib.parse.urlencode(dict(filtros, itens=1, ordem="ASC", ordenarPor="id"))
+    r = http_json("%s/proposicoes?%s" % (CAMARA_API, q))
+    ult = next((l["href"] for l in r.get("links", []) if l.get("rel") == "last"), "")
+    m = re.search(r"[?&]pagina=(\d+)", ult)
+    return int(m.group(1)) if m else len(r.get("dados", []))
+
+
+def verificar_comparativo(cfg, estado):
+    """Projetos apresentados nos últimos 12 meses: cada um x média por deputado do partido, do estado e da Câmara. Uma vez por semana."""
+    agora = datetime.now()
+    if estado.get("comparativo_em", "") > (agora - timedelta(days=7)).isoformat():
+        return
+    ban = estado.get("bancadas")
+    if not ban:
+        return  # precisa da lista de deputados (vem com o mandato)
+    base = {"siglaTipo": ",".join(TIPOS_AUTO), "dataApresentacaoInicio": (agora - timedelta(days=365)).strftime("%Y-%m-%d"),
+            "dataApresentacaoFim": agora.strftime("%Y-%m-%d")}
+    comp = {"camara": contar_proposicoes(base) / max(1, ban["total"]), "partido": {}, "uf": {}, "deputados": {}}
+    for dep in cfg["deputados"]:
+        if not dep.get("id"):
+            continue
+        comp["deputados"][dep["nome"]] = contar_proposicoes(dict(base, idDeputadoAutor=dep["id"]))
+        sp, uf = dep.get("partido"), dep.get("uf")
+        if sp and sp not in comp["partido"]:
+            comp["partido"][sp] = contar_proposicoes(dict(base, siglaPartidoAutor=sp)) / max(1, ban["partido"].get(sp, 1))
+        if uf and uf not in comp["uf"]:
+            comp["uf"][uf] = contar_proposicoes(dict(base, siglaUfAutor=uf)) / max(1, ban["uf"].get(uf, 1))
+    estado["comparativo_projetos"] = comp
+    estado["comparativo_em"] = agora_iso()
+    log("Comparativo de projetos atualizado")
+
+
+def comparativo(estado, cfg, dias=30):
+    """Presença nas votações nominais e alinhamento com a maioria do partido, comparados com as bancadas."""
+    limite = (datetime.now() - timedelta(days=dias)).isoformat()
+    res = [r for r in estado.get("votacoes_resumo", {}).values() if r.get("data", "") >= limite]
+    ban = estado.get("bancadas") or {}
+    def media(grupo, chave):
+        membros = (ban.get(grupo) or {}).get(chave) if grupo else ban.get("total")
+        if not res or not membros:
+            return None
+        votos = sum((r.get(grupo) or {}).get(chave, 0) for r in res) if grupo else sum(r.get("n", 0) for r in res)
+        return round(100 * votos / (membros * len(res)))
+    cp = estado.get("comparativo_projetos") or {}
+    saida = {"votacoes": len(res), "camara": media(None, None), "deputados": {},
+             "projetos_camara": round(cp.get("camara", 0), 1) if cp else None}
+    for dep in cfg["deputados"]:
+        vs = [v for v in estado.get("votos", []) if v["deputado"] == dep["nome"] and v["data"] >= limite]
+        al = [v for v in vs if v.get("maioria_partido") and v["voto"] in ("Sim", "Não")]
+        sp, uf = dep.get("partido") or "", dep.get("uf") or ""
+        saida["deputados"][dep["nome"]] = {
+            "partido": sp, "uf": uf,
+            "presenca": round(100 * sum(1 for v in vs if v["voto"] not in ("Não votou", "")) / len(vs)) if vs else None,
+            "presenca_partido": media("partido", sp) if sp else None, "presenca_uf": media("uf", uf) if uf else None,
+            "alinhamento": round(100 * sum(1 for v in al if v["voto"] == v["maioria_partido"]) / len(al)) if al else None,
+            "alinhamento_base": len(al),
+            "projetos": (cp.get("deputados") or {}).get(dep["nome"]),
+            "projetos_partido": round((cp.get("partido") or {}).get(sp, 0), 1) if sp in (cp.get("partido") or {}) else None,
+            "projetos_uf": round((cp.get("uf") or {}).get(uf, 0), 1) if uf in (cp.get("uf") or {}) else None}
+    return saida
+
+
+TRANSPARENCIA_API = "https://api.portaldatransparencia.gov.br/api-de-dados"
+
+
+def valor(v):
+    """'1.234.567,89' (ou número) -> 1234567.89"""
+    if isinstance(v, (int, float)):
+        return float(v)
+    s = re.sub(r"[^\d,.-]", "", str(v or ""))
+    if "," in s:
+        s = s.replace(".", "").replace(",", ".")
+    try:
+        return float(s or 0)
+    except ValueError:
+        return 0.0
+
+
+def verificar_emendas(cfg, estado):
+    """Emendas parlamentares de cada um (Portal da Transparência): valores empenhados e pagos por cidade.
+    Precisa da chave gratuita da API. Uma vez a cada 12 horas; avisa quando uma emenda recebe pagamento novo."""
+    chave_api = (cfg.get("transparencia_chave") or "").strip()
+    if not chave_api:
+        estado.pop("emendas_erro", None)
+        return
+    agora = datetime.now()
+    if estado.get("emendas_em", "") > (agora - timedelta(hours=12)).isoformat():
+        return
+    antigas = estado.get("emendas_pagos")  # código -> valor pago na última consulta
+    primeira = antigas is None
+    antigas, pagos = antigas or {}, {}
+    saida = {}
+    try:
+        for dep in cfg["deputados"]:
+            lista_e = []
+            for ano in (agora.year, agora.year - 1):
+                for pagina in range(1, 11):
+                    q = urllib.parse.urlencode({"ano": ano, "nomeAutor": dep["nome"].upper(), "pagina": pagina})
+                    r = json.loads(http_get("%s/emendas?%s" % (TRANSPARENCIA_API, q), accept="application/json",
+                                            headers={"chave-api-dados": chave_api}).decode("utf-8"))
+                    if not isinstance(r, list) or not r:
+                        break
+                    for x in r:
+                        autor = norm(x.get("nomeAutor") or x.get("autor") or "")
+                        if autor and not all(w in autor for w in norm(dep["nome"]).split()):
+                            continue  # a busca é por parte do nome: confere que é ele(a) mesmo
+                        lista_e.append({"codigo": str(x.get("codigoEmenda") or x.get("numeroEmenda") or ""), "ano": x.get("ano") or ano,
+                                        "numero": str(x.get("numeroEmenda") or ""), "tipo": x.get("tipoEmenda") or "",
+                                        "local": x.get("localidadeDoGasto") or "", "funcao": x.get("funcao") or "",
+                                        "subfuncao": x.get("subfuncao") or "",
+                                        "empenhado": valor(x.get("valorEmpenhado")), "liquidado": valor(x.get("valorLiquidado")),
+                                        "pago": valor(x.get("valorPago")) + valor(x.get("valorRestoPago"))})
+                    if len(r) < 15:
+                        break
+            unicas = {}
+            for e in lista_e:  # a mesma emenda pode vir em mais de uma consulta
+                unicas.setdefault(e["codigo"] or id(e), e)
+            lista_e = list(unicas.values())
+            locais = {}
+            for e in lista_e:
+                l = locais.setdefault(e["local"] or "Não informado", {"local": e["local"] or "Não informado", "empenhado": 0, "pago": 0, "n": 0})
+                l["empenhado"] += e["empenhado"]
+                l["pago"] += e["pago"]
+                l["n"] += 1
+            anos = {}
+            for e in lista_e:
+                a = anos.setdefault(str(e["ano"]), {"empenhado": 0, "pago": 0, "n": 0})
+                a["empenhado"] += e["empenhado"]
+                a["pago"] += e["pago"]
+                a["n"] += 1
+            saida[dep["nome"]] = {"anos": anos, "locais": sorted(locais.values(), key=lambda l: -l["empenhado"])[:15],
+                                  "lista": sorted(lista_e, key=lambda e: -e["empenhado"])[:150]}
+            for e in lista_e:
+                velho = antigas.get(e["codigo"], 0)
+                pagos[e["codigo"]] = e["pago"]
+                if not primeira and e["codigo"] and e["pago"] > velho + 0.5:
+                    notificar(cfg, estado, "emenda", dep["nome"], "Emenda paga: %s" % (e["local"] or e["funcao"] or "emenda"),
+                              "R$ %s pagos agora (total pago R$ %s de R$ %s empenhados) · %s" % (
+                                  moeda(e["pago"] - velho), moeda(e["pago"]), moeda(e["empenhado"]), e["funcao"]),
+                              "https://portaldatransparencia.gov.br/emendas/%s" % e["codigo"] if e["codigo"] else "")
+    except urllib.error.HTTPError as e:
+        estado["emendas_erro"] = "A chave do Portal da Transparência foi recusada. Confira em Configurações." if e.code in (401, 403) else "Portal da Transparência respondeu com erro %s." % e.code
+        log("ERRO nas emendas: %s" % e)
+        return
+    estado["emendas"] = saida
+    estado["emendas_pagos"] = pagos
+    estado.pop("emendas_erro", None)
+    estado["emendas_em"] = agora_iso()
+    log("Emendas: " + ", ".join("%s %d" % (k, len(v["lista"])) for k, v in saida.items()))
+
+
+def moeda(v):
+    return "{:,.2f}".format(v).replace(",", "#").replace(".", ",").replace("#", ".")
 
 
 def juntar_config(cfg):
@@ -967,6 +1254,11 @@ def coletar_noticias(cfg):
         for tema in dep.get("temas", [])[:6]:
             q = urllib.parse.urlencode({"q": '"%s" when:1d' % tema}) + "&"
             feeds.append((GNEWS % ("/search", q), "tema"))
+    # notícias das cidades da base eleitoral de cada um
+    for dep in cfg["deputados"]:
+        for cid in dep.get("cidades", [])[:8]:
+            q = urllib.parse.urlencode({"q": '"%s" when:2d' % cid}) + "&"
+            feeds.append((GNEWS % ("/search", q), "base"))
     if nc.get("usar_redes", True):  # redes: buscas em alta e discussões que citam os deputados
         feeds.append(("https://trends.google.com/trending/rss?geo=BR", "redes"))
         for dep in cfg["deputados"]:
@@ -1052,22 +1344,25 @@ def termometro(dep, n, agora):
     texto = norm(n["titulo"] + " " + n["texto"])
     alta = 35 * (0.6 * (1 - n["pos_rel"]) + 0.4 * min(n["cobertura"], 6) / 6)
     temas = [t for t in dep.get("temas", []) if contem(texto, t)]
+    base = [c for c in dep.get("cidades", []) if contem(texto, c)]
     projs = ligacoes(dep, n)
     cita = contem(texto, dep["nome"]) or dep["nome"] in n["origens"]  # veio da busca exata pelo nome
     horas = (agora - n["data"]).total_seconds() / 3600 if n.get("data") else 24
     frescor = 10 if horas <= 6 else 6 if horas <= 24 else 2
-    nota = alta + min(25, 13 * len(temas)) + (20 if projs else 0) + (10 if cita else 0) + frescor
+    nota = alta + min(25, 13 * len(temas)) + (20 if projs else 0) + (10 if cita else 0) + (15 if base else 0) + frescor
     nota -= 15 if n["delicada"] else 0
     motivos = []
     if projs:
         motivos.append("ligada a projeto")
     if cita:
         motivos.append("cita %s" % dep["nome"])
+    if base:
+        motivos.append("base: " + ", ".join(base[:3]))
     if temas:
         motivos.append("temas: " + ", ".join(temas))
     if not motivos:
         motivos.append("em alta, fora dos temas")
-    return {"nota": max(0, min(100, round(nota))), "temas": temas, "projetos": projs, "cita": bool(cita), "motivos": motivos}
+    return {"nota": max(0, min(100, round(nota))), "temas": temas, "base": base, "projetos": projs, "cita": bool(cita), "motivos": motivos}
 
 
 ASSUNTOS = [
@@ -1136,7 +1431,7 @@ def verificar_noticias(cfg, estado):
         n["delicada"] = any(w in norm(n["titulo"] + " " + n["texto"]) for w in DELICADAS)
         por = {dep["nome"]: termometro(dep, n, agora) for dep in cfg["deputados"]}
         # foco: só entra o que envolve o Baleia Rossi ou a Marussa Boldrin
-        if not any(t["cita"] or t["projetos"] or t["temas"] for t in por.values()):
+        if not any(t["cita"] or t["projetos"] or t["temas"] or t["base"] for t in por.values()):
             continue
         outros = []
         texto_n = norm(n["titulo"] + " " + n["texto"])
@@ -1150,7 +1445,7 @@ def verificar_noticias(cfg, estado):
                         "data": n["data"].isoformat() if n.get("data") else "", "delicada": n["delicada"],
                         "chave": hashlib.sha1(" ".join(sorted(n["tok"])).encode()).hexdigest()[:12],
                         "deputados": por, "max": max([v["nota"] for v in por.values()] or [0]),
-                        "assuntos": assuntos(n), "cobertura": n["cobertura"], "canais": sorted(n["canais"]),
+                        "assuntos": (["Base"] if any(t["base"] for t in por.values()) else []) + assuntos(n), "cobertura": n["cobertura"], "canais": sorted(n["canais"]),
                         "busca": n.get("busca") or "", "trafego": n.get("trafego") or ""})
     ranking.sort(key=lambda r: r["max"], reverse=True)
     topo = ranking[: max(40, int(cfg["noticias"].get("tamanho_ranking", 40)))]
@@ -1183,6 +1478,247 @@ def verificar_noticias(cfg, estado):
     log("Notícias: %d no ranking" % len(ranking))
 
 
+# ------------------------------------------------------------- Relatório do mês (PDF)
+MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"]
+_HELV = ([278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278] + [556] * 10 +
+         [278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778,
+          667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500, 556, 556,
+          278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334,
+          260, 334, 584])
+
+
+def _larg(txt, tam, negrito=False):
+    t = 0
+    for c in txt:
+        b = unicodedata.normalize("NFKD", c)[:1] or c
+        o = ord(b)
+        t += _HELV[o - 32] if 32 <= o <= 126 else 556
+    return t * tam / 1000 * (1.07 if negrito else 1)
+
+
+def _cor(h):
+    h = h.lstrip("#")
+    return " ".join("%.3f" % (int(h[i:i + 2], 16) / 255) for i in (0, 2, 4))
+
+
+class PDF:
+    """PDF simples (A4, Helvetica), sem bibliotecas extras: texto com quebra de linha, faixas e barras."""
+    L, A, M = 595.0, 842.0, 48.0
+
+    def __init__(self, rodape=""):
+        self.paginas, self.rodape = [], rodape
+        self.nova_pagina()
+
+    def nova_pagina(self):
+        self.c = []
+        self.paginas.append(self.c)
+        self.y = self.A - self.M
+
+    def _txt(self, s):
+        b = s.encode("cp1252", "replace")
+        return b.replace(b"\\", b"\\\\").replace(b"(", b"\\(").replace(b")", b"\\)")
+
+    def texto(self, x, y, s, tam=10, negrito=False, cor="#13151b"):
+        self.c.append(b"BT /F%d %.1f Tf %s rg %.1f %.1f Td (" % (2 if negrito else 1, tam, _cor(cor).encode(), x, y)
+                      + self._txt(s) + b") Tj ET")
+
+    def ret(self, x, y, l, a, cor):
+        self.c.append(b"%s rg %.1f %.1f %.1f %.1f re f" % (_cor(cor).encode(), x, y, l, a))
+
+    def espaco(self, h):
+        if self.y - h < self.M + 20:
+            self.nova_pagina()
+            return True
+        return False
+
+    def linhas(self, s, tam, negrito, largura):
+        saida, atual = [], ""
+        for w in str(s).split():
+            t = (atual + " " + w).strip()
+            if _larg(t, tam, negrito) > largura and atual:
+                saida.append(atual)
+                atual = w
+            else:
+                atual = t
+        if atual:
+            saida.append(atual)
+        return saida or [""]
+
+    def paragrafo(self, s, tam=10, negrito=False, cor="#13151b", recuo=0, depois=4, marcador=""):
+        largura = self.L - 2 * self.M - recuo - (10 if marcador else 0)
+        for i, l in enumerate(self.linhas(s, tam, negrito, largura)):
+            self.espaco(tam * 1.4)
+            self.y -= tam * 1.35
+            if marcador and i == 0:
+                self.texto(self.M + recuo, self.y, marcador, tam, True, "#1d5fe0")
+            self.texto(self.M + recuo + (10 if marcador else 0), self.y, l, tam, negrito, cor)
+        self.y -= depois
+
+    def secao(self, s, cor="#0b2a6f"):
+        self.espaco(60)
+        self.y -= 14
+        self.ret(self.M, self.y - 6, 4, 20, cor)
+        self.texto(self.M + 12, self.y, s, 14, True, cor)
+        self.y -= 14
+
+    def barra(self, rotulo, pct, cor, extra=""):
+        self.espaco(26)
+        self.y -= 18
+        self.texto(self.M, self.y, rotulo, 10, False, "#4b5368")
+        x, l = self.M + 170, 230
+        self.ret(x, self.y - 2, l, 10, "#e6ebf5")
+        if pct:
+            self.ret(x, self.y - 2, l * min(100, pct) / 100, 10, cor)
+        self.texto(x + l + 10, self.y, ("%d%%" % pct if pct is not None else "—") + (" " + extra if extra else ""), 10, True)
+
+    def gerar(self):
+        objs = [b"<< /Type /Catalog /Pages 2 0 R >>", None,
+                b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+                b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>"]
+        kids, total = [], len(self.paginas)
+        for i, c in enumerate(self.paginas):
+            self.c = c
+            self.texto(self.M, 26, self.rodape, 8, False, "#8a92a6")
+            self.texto(self.L - self.M - 60, 26, "Página %d de %d" % (i + 1, total), 8, False, "#8a92a6")
+            corpo = b"\n".join(c)
+            objs.append(b"<< /Length %d >>\nstream\n" % len(corpo) + corpo + b"\nendstream")
+            objs.append(b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents %d 0 R >>" % len(objs))
+            kids.append(len(objs))
+        objs[1] = b"<< /Type /Pages /Kids [%s] /Count %d >>" % (b" ".join(b"%d 0 R" % k for k in kids), total)
+        saida, offs = bytearray(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n"), []
+        for n, o in enumerate(objs, 1):
+            offs.append(len(saida))
+            saida += b"%d 0 obj\n" % n + o + b"\nendobj\n"
+        xref = len(saida)
+        saida += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objs) + 1) + b"".join(b"%010d 00000 n \n" % o for o in offs)
+        saida += b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objs) + 1, xref)
+        return bytes(saida)
+
+
+def _dm(iso):
+    try:
+        return datetime.fromisoformat(str(iso)[:19]).strftime("%d/%m")
+    except Exception:
+        return str(iso)[:10]
+
+
+def relatorio_mes(cfg, estado, ano, mes):
+    """Relatório do mês em PDF: projetos que andaram, votações, presença, discursos, relatorias, emendas e pautas."""
+    pref = "%04d-%02d" % (ano, mes)
+    nome_mes = "%s de %d" % (MESES[mes - 1], ano)
+    pdf = PDF("Monitor de Mandatos · relatório de %s · gerado em %s" % (nome_mes, datetime.now().strftime("%d/%m/%Y %H:%M")))
+    pdf.ret(0, pdf.A - 120, pdf.L, 120, "#0b2a6f")
+    pdf.ret(0, pdf.A - 124, pdf.L, 4, "#22c55e")
+    pdf.texto(pdf.M, pdf.A - 58, "Monitor de Mandatos", 24, True, "#ffffff")
+    pdf.texto(pdf.M, pdf.A - 84, "Relatório de %s" % nome_mes, 15, False, "#d6e2ff")
+    pdf.texto(pdf.M, pdf.A - 104, " e ".join(d["nome"] for d in cfg["deputados"]), 10, False, "#b9c9f0")
+    pdf.y = pdf.A - 150
+    projetos = list(estado.get("projetos", {}).values())
+    votos = [v for v in estado.get("votos", []) if v["data"][:7] == pref]
+    disc = [d for d in estado.get("discursos", []) if d["data"][:7] == pref]
+    rels = [r for r in estado.get("relatorias_hist", {}).values() if str(r.get("data", ""))[:7] == pref]
+    for dep in cfg["deputados"]:
+        n = dep["nome"]
+        cor = "#1d4ed8" if not norm(n).startswith("marussa") else "#7c3aed"
+        sub = [x for x in [dep.get("partido"), dep.get("uf")] if x]
+        pdf.secao("%s%s" % (n, " (%s)" % "-".join(sub) if sub else ""), cor)
+        vs = [v for v in votos if v["deputado"] == n]
+        votou = [v for v in vs if v["voto"] not in ("Não votou", "")]
+        andou = []
+        for p in projetos:
+            if p.get("deputado") != n:
+                continue
+            ev = [h for h in (p.get("historico") or []) if str(h.get("data", ""))[:7] == pref]
+            ev += [dict(h, orgao="Senado") for h in ((p.get("senado") or {}).get("eventos") or []) if str(h.get("data", ""))[:7] == pref]
+            if ev:
+                ev.sort(key=lambda h: str(h.get("data")), reverse=True)
+                andou.append((p, ev))
+        dn = [d for d in disc if d["deputado"] == n]
+        rn = [r for r in rels if r["deputado"] == n]
+        pdf.paragrafo("Resumo do mês: %d projeto(s) com movimentação, presença em %d de %d votações nominais no plenário, "
+                      "%d discurso(s) e %d relatoria(s) em pauta." % (len(andou), len(votou), len(vs), len(dn), len(rn)), 10.5, False, "#4b5368", depois=6)
+        al = [v for v in vs if v.get("maioria_partido") and v["voto"] in ("Sim", "Não")]
+        pdf.barra("Presença nas votações", round(100 * len(votou) / len(vs)) if vs else None, cor, "(%d de %d)" % (len(votou), len(vs)) if vs else "")
+        if al:
+            pdf.barra("Votou com a maioria do partido", round(100 * sum(1 for v in al if v["voto"] == v["maioria_partido"]) / len(al)), "#0ca678", "(%d votação%s)" % (len(al), "" if len(al) == 1 else "ões"))
+        pdf.y -= 8
+        pdf.paragrafo("Projetos que andaram", 11.5, True, cor, depois=2)
+        if andou:
+            for p, ev in andou[:15]:
+                nome_p = p.get("identificacao", "") + (" (%s)" % p["apelido"] if p.get("apelido") else "")
+                pdf.paragrafo("%s: %d movimentação(ões). Última em %s%s: %s" % (nome_p, len(ev), _dm(ev[0].get("data")),
+                              " · " + ev[0]["orgao"] if ev[0].get("orgao") else "", ev[0].get("texto", "")), 9.5, marcador="•", depois=1)
+        else:
+            pdf.paragrafo("Nenhum projeto acompanhado teve movimentação no mês.", 9.5, cor="#8a92a6")
+        pdf.y -= 4
+        pdf.paragrafo("Votações nominais no plenário", 11.5, True, cor, depois=2)
+        if vs:
+            pdf.paragrafo("Sim: %d · Não: %d · Outros: %d · Não votou: %d" % (
+                sum(1 for v in vs if v["voto"] == "Sim"), sum(1 for v in vs if v["voto"] == "Não"),
+                sum(1 for v in votou if v["voto"] not in ("Sim", "Não")), len(vs) - len(votou)), 9.5, cor="#4b5368", depois=2)
+            for v in vs[:12]:
+                pdf.paragrafo("%s · %s%s — voto: %s" % (_dm(v["data"]), v["proposicao"] + " · " if v.get("proposicao") else "",
+                                                 v["descricao"][:180], v["voto"]), 9.5, marcador="•", depois=1)
+        else:
+            pdf.paragrafo("Nenhuma votação nominal registrada no mês.", 9.5, cor="#8a92a6")
+        pdf.y -= 4
+        pdf.paragrafo("Discursos", 11.5, True, cor, depois=2)
+        for d in dn[:6]:
+            pdf.paragrafo("%s · %s: %s" % (_dm(d["data"]), d.get("fase") or d.get("tipo") or "Plenário", d.get("sumario", "")[:300]), 9.5, marcador="•", depois=1)
+        if not dn:
+            pdf.paragrafo("Nenhum discurso no plenário no mês.", 9.5, cor="#8a92a6")
+        if rn:
+            pdf.y -= 4
+            pdf.paragrafo("Relatorias em pauta", 11.5, True, cor, depois=2)
+            for r in rn[:10]:
+                pdf.paragrafo("%s · %s · %s: %s" % (_dm(r["data"]), r.get("orgao", ""), r["identificacao"], r.get("ementa", "")[:200]), 9.5, marcador="•", depois=1)
+        em = (estado.get("emendas") or {}).get(n)
+        if em and em.get("anos"):
+            pdf.y -= 4
+            pdf.paragrafo("Emendas parlamentares (Portal da Transparência)", 11.5, True, cor, depois=2)
+            for a, x in sorted(em["anos"].items(), reverse=True):
+                pdf.paragrafo("%s: R$ %s empenhados, R$ %s pagos (%d emendas)" % (a, moeda(x["empenhado"]), moeda(x["pago"]), x["n"]), 9.5, marcador="•", depois=1)
+        pdf.y -= 6
+    boas = [b for b in estado.get("pautas_boas", {}).values() if b.get("visto", "")[:7] == pref]
+    com = [b for b in boas if b.get("acao") == "comentado"]
+    pdf.secao("Pautas aproveitadas pela equipe")
+    pdf.paragrafo("%d notícias ótimas para comentar (termômetro 70 ou mais) apareceram no mês; %d foram comentadas%s." % (
+        len(boas), len(com), " (%d%%)" % round(100 * len(com) / len(boas)) if boas else ""), 10, cor="#4b5368")
+    for b in com[:12]:
+        pdf.paragrafo(b["titulo"], 9.5, marcador="•", depois=1)
+    return pdf.gerar()
+
+
+def pasta_relatorios():
+    return os.path.join(BASE, "Relatórios")
+
+
+def salvar_relatorio_mes(cfg, estado, ano, mes):
+    dados = relatorio_mes(cfg, estado, ano, mes)
+    try:
+        os.makedirs(pasta_relatorios(), exist_ok=True)
+        with open(os.path.join(pasta_relatorios(), "Relatorio-%04d-%02d.pdf" % (ano, mes)), "wb") as f:
+            f.write(dados)
+    except Exception as e:
+        log("ERRO ao guardar o relatório: %s" % e)
+    return dados
+
+
+def verificar_relatorio_mes(cfg, estado):
+    """No começo de cada mês, gera sozinho o PDF do mês anterior (se o programa já estava ligado naquele mês)."""
+    hoje = datetime.now()
+    ant = (hoje.replace(day=1) - timedelta(days=1))
+    pref = ant.strftime("%Y-%m")
+    estado.setdefault("instalado_em", agora_iso())
+    if estado.get("relatorio_mes_feito") == pref or estado["instalado_em"] >= hoje.replace(day=1).isoformat():
+        return
+    salvar_relatorio_mes(cfg, estado, ant.year, ant.month)
+    estado["relatorio_mes_feito"] = pref
+    notificar(cfg, estado, "relatorio", "Equipe", "Relatório de %s pronto" % MESES[ant.month - 1],
+              "PDF com projetos, votações, presença, discursos e pautas do mês. Também fica guardado na pasta Relatórios.",
+              "/api/relatorio-mes?m=%s" % pref)
+
+
 # ------------------------------------------------------------- Atualização
 def versao_tupla(v):
     return tuple(int(x) for x in re.findall(r"\d+", str(v))[:3]) or (0,)
@@ -1211,18 +1747,24 @@ def arquivo_versao():
 
 def procurar_atualizacao(estado, forcar=False):
     """Lê o atualizacao.json publicado no repositório (versão, notas, link do instalador e SHA-256)."""
-    if not re.match(r"^[\w.-]+/[\w.-]+$", REPO_ATUALIZACAO):
-        return None
     if not forcar and estado.get("atualizacao_em", "") > (datetime.now() - timedelta(minutes=MINUTOS_ATUALIZACAO - 1)).isoformat():
         return estado.get("atualizacao")
     estado["atualizacao_em"] = agora_iso()
-    url = "https://raw.githubusercontent.com/%s/main/atualizacao.json?t=%d" % (REPO_ATUALIZACAO, time.time())
-    r = json.loads(http_get(url, accept="application/json").decode("utf-8-sig"))
+    r, repo, erro = None, None, None
+    for repo in [x for x in REPOS_ATUALIZACAO if re.match(r"^[\w.-]+/[\w.-]+$", x)]:
+        try:  # o primeiro que responder vale (um repositório privado ou que ainda não existe dá erro e passa para o próximo)
+            url = "https://raw.githubusercontent.com/%s/main/atualizacao.json?t=%d" % (repo, time.time())
+            r = json.loads(http_get(url, accept="application/json").decode("utf-8-sig"))
+            break
+        except Exception as e:
+            erro = e
+    if r is None:
+        raise RuntimeError("não consegui ler a versão publicada: %s" % erro)
     versao = str(r.get("versao") or "")
     if plataforma() == "mac":  # o Mac tem instalador próprio, descrito em "mac"
         r = dict(r.get("mac") or {}, versao=versao, notas=r.get("notas"), data=r.get("data"))
     link, sha = str(r.get("url") or ""), str(r.get("sha256") or "").lower()
-    confiavel = link.startswith(("https://raw.githubusercontent.com/%s/" % REPO_ATUALIZACAO, "https://github.com/%s/" % REPO_ATUALIZACAO))
+    confiavel = link.startswith(("https://raw.githubusercontent.com/%s/" % repo, "https://github.com/%s/" % repo))
     if confiavel and re.match(r"^[0-9a-f]{64}$", sha) and versao_tupla(versao) > versao_tupla(VERSAO):
         estado["atualizacao"] = {"versao": versao, "notas": str(r.get("notas") or "")[:1500], "url": link,
                                  "sha256": sha, "publicada": str(r.get("data") or "")}
@@ -1309,7 +1851,8 @@ def ciclo():
         cfg = carregar_config()
         with TRAVA:
             estado = ler_json(ESTADO, {})
-        for passo in (verificar_projetos, verificar_agenda, verificar_mandato, verificar_noticias):
+        for passo in (verificar_projetos, verificar_comissoes, verificar_agenda, verificar_mandato, verificar_comparativo,
+                      verificar_emendas, verificar_noticias, verificar_relatorio_mes):
             try:
                 passo(cfg, estado)
             except Exception as e:
@@ -1320,6 +1863,7 @@ def ciclo():
                 for n in estado.get("notificacoes", []):
                     n["lida"] = n["lida"] or n["id"] in lidas
                 estado["marcas"] = atual.get("marcas", {})  # marcações feitas no painel durante a verificação
+                estado["responsaveis"] = atual.get("responsaveis", {})
                 for k, v in atual.get("pautas_boas", {}).items():
                     if k in estado.get("pautas_boas", {}):
                         for c in ("acao", "acao_em"):
@@ -1361,6 +1905,21 @@ def desempenho(estado):
     return saida
 
 
+def relatorios_disponiveis(e):
+    """Meses que dá para gerar: o atual e os anteriores desde que o programa foi instalado (até 6)."""
+    hoje = datetime.now().replace(day=1)
+    desde = (e.get("instalado_em") or agora_iso())[:7]
+    saida, d = [], hoje
+    for _ in range(6):
+        pref = d.strftime("%Y-%m")
+        if pref < desde and saida:
+            break
+        saida.append({"mes": pref, "nome": "%s de %d" % (MESES[d.month - 1], d.year),
+                      "pronto": os.path.exists(os.path.join(pasta_relatorios(), "Relatorio-%s.pdf" % pref))})
+        d = (d - timedelta(days=1)).replace(day=1)
+    return saida
+
+
 def atualizacao_pendente():
     a = ler_json(arquivo_versao(), {}).get("atualizacao")
     return a if versao_tupla((a or {}).get("versao")) > versao_tupla(VERSAO) else None
@@ -1378,7 +1937,12 @@ def dados_painel():
                            "partido": d.get("partido", ""), "uf": d.get("uf", "")} for d in cfg["deputados"]],
             "projetos": projetos, "ranking": e.get("ranking", []), "notificacoes": e.get("notificacoes", [])[:150],
             "agenda": e.get("agenda", []), "votos": e.get("votos", [])[:120], "discursos": e.get("discursos", [])[:40],
-            "participacao": participacao(e, [d["nome"] for d in cfg["deputados"]]), "desempenho": desempenho(e), "atualizacao": atualizacao_pendente(), "auto_atualizar": pode_instalar(), "marcas": e.get("marcas", {}), "alertas": cfg.get("alertas", PADRAO["alertas"]),
+            "participacao": participacao(e, [d["nome"] for d in cfg["deputados"]]),
+            "comparativo": comparativo(e, cfg), "relatorias": e.get("relatorias", []), "reunioes": e.get("reunioes", []),
+            "comissoes": e.get("comissoes", {}), "responsaveis": e.get("responsaveis", {}), "equipe": cfg.get("equipe", []),
+            "emendas": {k: dict(v, lista=v.get("lista", [])[:40]) for k, v in (e.get("emendas") or {}).items()},
+            "emendas_chave": bool(cfg.get("transparencia_chave")), "emendas_erro": e.get("emendas_erro", ""),
+            "emendas_em": e.get("emendas_em", ""), "relatorios_mes": relatorios_disponiveis(e), "desempenho": desempenho(e), "atualizacao": atualizacao_pendente(), "auto_atualizar": pode_instalar(), "marcas": e.get("marcas", {}), "alertas": cfg.get("alertas", PADRAO["alertas"]),
             "atualizado_em": e.get("atualizado_em", ""), "noticias_em": e.get("noticias_em", ""),
             "rodando": RODANDO.is_set(), "intervalo_minutos": cfg.get("intervalo_minutos", 30), "versao": VERSAO}
 
@@ -1448,6 +2012,21 @@ class Painel(BaseHTTPRequestHandler):
             return self.wfile.write(corpo)
         if self.path.startswith("/api/dados"):
             return self._env(json.dumps(dados_painel(), ensure_ascii=False).encode())
+        m = re.match(r"/api/relatorio-mes\?m=(\d{4})-(\d{2})", self.path)
+        if m:
+            ano, mes = int(m.group(1)), int(m.group(2))
+            if not 1 <= mes <= 12:
+                return self._env(b"{}", status=400)
+            with TRAVA:
+                e = ler_json(ESTADO, {})
+            dados = salvar_relatorio_mes(carregar_config(), e, ano, mes)
+            self.send_response(200)
+            self.send_header("Content-Type", "application/pdf")
+            self.send_header("Content-Disposition", 'inline; filename="Relatorio-%s-%d.pdf"' % (
+                norm(MESES[mes - 1]), ano))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            return self.wfile.write(dados)
         m = re.match(r"/api/foto/(\d+)", self.path)
         if m:
             dados = foto(int(m.group(1)))
@@ -1466,12 +2045,15 @@ class Painel(BaseHTTPRequestHandler):
                 erros = ["Não foi possível salvar: %s" % e]
             threading.Thread(target=ciclo, daemon=True).start()
             return self._env(json.dumps({"ok": not erros, "erros": erros}, ensure_ascii=False).encode())
-        if self.path in ("/api/marcar", "/api/importar"):
+        if self.path in ("/api/marcar", "/api/importar", "/api/responsavel"):
             tam = min(int(self.headers.get("Content-Length") or 0), 2 * 1024 * 1024)
             try:
                 corpo = json.loads(self.rfile.read(tam).decode("utf-8-sig"))
                 if self.path == "/api/marcar":
                     marcar(corpo)
+                    return self._env(b'{"ok":true}')
+                if self.path == "/api/responsavel":
+                    definir_responsavel(corpo)
                     return self._env(b'{"ok":true}')
                 resumo = importar_config(corpo)
                 threading.Thread(target=ciclo, daemon=True).start()
