@@ -10,21 +10,21 @@ NOTAS="${1:?informe o arquivo com as novidades, ex.: ./publicar.sh notas.txt}"
 V=$(grep -oP '^VERSAO = "\K[^"]+' monitor.py)
 REPO=$(grep -oP '^REPO_ATUALIZACAO = "\K[^"]+' monitor.py)
 mkdir -p versoes
-rm -f versoes/Instalar-*.exe versoes/Mac-*.zip
-cp build/Instalar-Termometro-Baleia-Marussa.exe "versoes/Instalar-$V.exe"
-cp build/Termometro-Baleia-Marussa-Mac.zip "versoes/Mac-$V.zip"
-SHA=$(sha256sum "versoes/Instalar-$V.exe" | cut -d' ' -f1)
-SHA_MAC=$(sha256sum "versoes/Mac-$V.zip" | cut -d' ' -f1)
+# nomes fixos: o link de download nunca muda (o programa confere o arquivo pelo sha256)
+rm -f versoes/*.exe versoes/*.zip
+cp build/Instalar-Termometro-Baleia-Marussa.exe versoes/Termometro-Windows.exe
+cp build/Termometro-Baleia-Marussa-Mac.zip versoes/Termometro-Mac.zip
+SHA=$(sha256sum versoes/Termometro-Windows.exe | cut -d' ' -f1)
+SHA_MAC=$(sha256sum versoes/Termometro-Mac.zip | cut -d' ' -f1)
 python3 - "$V" "$REPO" "$SHA" "$SHA_MAC" "$NOTAS" <<'PY'
 import json, sys, datetime
 v, repo, sha, sha_mac, notas = sys.argv[1:]
 raw = "https://raw.githubusercontent.com/%s/main/versoes/" % repo
 json.dump({"versao": v, "data": datetime.date.today().isoformat(),
            "notas": open(notas, encoding="utf-8").read().strip(),
-           "url": raw + "Instalar-%s.exe" % v, "sha256": sha,
-           "mac": {"url": raw + "Mac-%s.zip" % v, "sha256": sha_mac}},
+           "url": raw + "Termometro-Windows.exe", "sha256": sha,
+           "mac": {"url": raw + "Termometro-Mac.zip", "sha256": sha_mac}},
           open("atualizacao.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 PY
-sed -i -E "s#Baixar o instalador para Windows \(versão [0-9.]+\)\]\([^)]*\)#Baixar o instalador para Windows (versão $V)](https://raw.githubusercontent.com/$REPO/main/versoes/Instalar-$V.exe)#" README.md
-sed -i -E "s#Baixar o instalador para Mac \(versão [0-9.]+\)\]\([^)]*\)#Baixar o instalador para Mac (versão $V)](https://raw.githubusercontent.com/$REPO/main/versoes/Mac-$V.zip)#" README.md
+sed -i -E "s#Versão atual: \*\*[0-9.]+\*\*#Versão atual: **$V**#" README.md
 echo "atualizacao.json pronto para a versão $V. Agora faça commit e push na branch main."

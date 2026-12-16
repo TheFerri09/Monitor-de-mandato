@@ -1,12 +1,16 @@
 # Monitor de mandato — Termômetro Baleia-Marussa
 
-## ⬇️ [Baixar o instalador para Windows (versão 2.5.0)](https://raw.githubusercontent.com/TheFerri09/Monitor-de-mandato/main/versoes/Instalar-2.5.0.exe)
+## ⬇️ Baixar o programa
 
-Baixe, dê dois cliques e siga o assistente. Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações** e depois em **Executar assim mesmo**.
+Escolha o seu computador. Os links sempre baixam a versão mais nova. Versão atual: **2.5.1**
 
-## ⬇️ [Baixar o instalador para Mac (versão 2.5.0)](https://raw.githubusercontent.com/TheFerri09/Monitor-de-mandato/main/versoes/Mac-2.5.0.zip)
+| | Computador | Download | Como instalar |
+|---|---|---|---|
+| 🪟 | **Windows** | **[Baixar para Windows (.exe)](https://raw.githubusercontent.com/TheFerri09/Monitor-de-mandato/main/versoes/Termometro-Windows.exe)** | Dê dois cliques no arquivo baixado e siga o assistente. Se aparecer "O Windows protegeu o computador", clique em **Mais informações** › **Executar assim mesmo**. |
+| 🍎 | **Mac** (chip Apple ou Intel) | **[Baixar para Mac (.zip)](https://raw.githubusercontent.com/TheFerri09/Monitor-de-mandato/main/versoes/Termometro-Mac.zip)** | Abra o `.zip` e dê dois cliques em **Instalar.command**. Se o Mac bloquear: **Ajustes do Sistema › Privacidade e Segurança** › **Abrir Mesmo Assim** (Macs mais antigos: botão direito › Abrir). |
 
-Abra o `.zip` e dê dois cliques em **Instalar.command**. Se o Mac disser que é de "desenvolvedor não identificado": clique em OK, abra **Ajustes do Sistema › Privacidade e Segurança**, role até o fim e clique em **Abrir Mesmo Assim** (nos Macs mais antigos: botão direito em `Instalar.command` › Abrir). Funciona em Macs com chip Apple e com Intel.
+> ⚠️ O arquivo `.exe` só funciona no Windows, e o `.zip` do Mac só funciona no Mac.
+> Depois de instalado, o programa se atualiza sozinho nos dois.
 
 Painel para Windows e Mac que acompanha o deputado federal **Baleia Rossi** e a deputada federal **Marussa Boldrin**:
 
@@ -19,7 +23,7 @@ Painel para Windows e Mac que acompanha o deputado federal **Baleia Rossi** e a 
 
 ## Instalar
 
-Use os links de download no topo desta página (ou abra a pasta [`versoes`](versoes)).
+Use os links de download no topo desta página.
 
 - **Windows:** tudo fica na pasta `TERMÔMETRO DO BALEIA-MARUSSA`, na Área de Trabalho.
 - **Mac:** tudo fica na pasta `TERMÔMETRO DO BALEIA-MARUSSA`, na pasta pessoal; o aplicativo aparece na Mesa e em Aplicativos.
@@ -47,7 +51,7 @@ da branch `main` deste repositório. Se a versão dele for mais nova que a insta
    ./publicar.sh notas.txt
    ```
 
-   Ele gera os instaladores de Windows e Mac, coloca em `versoes/` (apagando os anteriores) e atualiza o `atualizacao.json`.
+   Ele gera os instaladores de Windows e Mac, coloca em `versoes/` com nomes fixos (`Termometro-Windows.exe` e `Termometro-Mac.zip`, para os links de download não mudarem) e atualiza o `atualizacao.json` e a versão no topo deste README.
    O do Mac baixa o Python de `releases.astral.sh` (python-build-standalone).
 3. Faça commit e push na `main`. Em até 6 horas os computadores instalados se atualizam sozinhos.
 

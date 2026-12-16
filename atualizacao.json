@@ -1,11 +1,11 @@
 {
- "versao": "2.5.0",
+ "versao": "2.5.1",
  "data": "2026-12-16",
- "notas": "Versão 2.5.0\n- Instalador para Mac (chip Apple e Intel), com atualização automática também no Mac.\n- O programa anota o próprio processo para ser desligado com segurança durante as atualizações.",
- "url": "https://raw.githubusercontent.com/TheFerri09/Monitor-de-mandato/main/versoes/Instalar-2.5.0.exe",
- "sha256": "0b772c709e38c8839d4d1e9492977e6cd907b90314aa72d3df0f7d23e2e98880",
+ "notas": "Versão 2.5.1\n- Links de download fixos no GitHub: um para Windows e um para Mac.\n- Se o download de uma atualização falhar, o programa tenta de novo na próxima verificação.",
+ "url": "https://raw.githubusercontent.com/TheFerri09/Monitor-de-mandato/main/versoes/Termometro-Windows.exe",
+ "sha256": "ccff796e1bad960732eaacc83b6e7cc1f34651d065b8fbc6ec205b8c026e5d23",
  "mac": {
-  "url": "https://raw.githubusercontent.com/TheFerri09/Monitor-de-mandato/main/versoes/Mac-2.5.0.zip",
-  "sha256": "4e89e1489d5a37b59a475079640986ba043d3e3afc752ec3768111038e45d362"
+  "url": "https://raw.githubusercontent.com/TheFerri09/Monitor-de-mandato/main/versoes/Termometro-Mac.zip",
+  "sha256": "3eb9e36a559f7dfbc278380c5b1c7dff7a8d38337bdbcd79a4bd215a4e37ba52"
  }
 }

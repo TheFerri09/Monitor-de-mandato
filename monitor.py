@@ -38,7 +38,7 @@ from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSAO = "2.5.0"
+VERSAO = "2.5.1"
 REPO_ATUALIZACAO = "TheFerri09/Monitor-de-mandato"  # repositório no GitHub onde ficam as versões novas
 BASE = os.path.dirname(os.path.abspath(__file__))
 CONFIG = os.environ.get("MONITOR_CONFIG", os.path.join(BASE, "config.json"))
@@ -999,8 +999,8 @@ def verificar_atualizacao(cfg, estado):
     if info and cfg.get("atualizacao", {}).get("automatica", True) and pode_instalar():
         if estado.get("atualizacao_tentada") == info["versao"]:
             return  # já tentou esta versão: não fica tentando em loop
+        instalar_atualizacao(info)  # se o download falhar ou não conferir, tenta de novo na próxima vez
         estado["atualizacao_tentada"] = info["versao"]
-        instalar_atualizacao(info)
 
 
 # --------------------------------------------------------------------- Ciclo
