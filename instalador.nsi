@@ -3,14 +3,14 @@ SetCompressor /SOLID lzma
 !include "MUI2.nsh"
 
 !define NOME "Termômetro Baleia-Marussa"
-!define VERSAO "2.4.0"
+!define VERSAO "2.5.0"
 
 Name "${NOME}"
 OutFile "Instalar-Termometro-Baleia-Marussa.exe"
 InstallDir "$DESKTOP\TERMÔMETRO DO BALEIA-MARUSSA"
 RequestExecutionLevel user
 BrandingText "${NOME} ${VERSAO}"
-VIProductVersion "2.4.0.0"
+VIProductVersion "2.5.0.0"
 VIAddVersionKey "ProductName" "${NOME}"
 VIAddVersionKey "FileDescription" "Instalador do ${NOME}"
 VIAddVersionKey "FileVersion" "${VERSAO}"

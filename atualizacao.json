@@ -1,7 +1,11 @@
 {
- "versao": "2.4.0",
+ "versao": "2.5.0",
  "data": "2026-12-16",
- "notas": "Versão 2.4.0\n- Atualização automática: o programa procura versões novas no GitHub e se instala sozinho.\n- Botão \"Procurar atualização\" no fim da tela.\n- Inclui tudo da 2.3: WhatsApp nas notícias, Comentado/Ignorar, correção de ligação com projetos, resumo do dia, alertas com horário de silêncio, etapas e histórico dos projetos, agenda da semana, gráfico do assunto e exportar/importar configurações.",
- "url": "https://raw.githubusercontent.com/TheFerri09/Monitor-de-mandato/main/versoes/Instalar-2.4.0.exe",
- "sha256": "a3cfc160d394b9fb2b4af44de19c8ba441051a2e648c0c8883ae6ff5f6adcb07"
+ "notas": "Versão 2.5.0\n- Instalador para Mac (chip Apple e Intel), com atualização automática também no Mac.\n- O programa anota o próprio processo para ser desligado com segurança durante as atualizações.",
+ "url": "https://raw.githubusercontent.com/TheFerri09/Monitor-de-mandato/main/versoes/Instalar-2.5.0.exe",
+ "sha256": "0b772c709e38c8839d4d1e9492977e6cd907b90314aa72d3df0f7d23e2e98880",
+ "mac": {
+  "url": "https://raw.githubusercontent.com/TheFerri09/Monitor-de-mandato/main/versoes/Mac-2.5.0.zip",
+  "sha256": "4e89e1489d5a37b59a475079640986ba043d3e3afc752ec3768111038e45d362"
+ }
 }

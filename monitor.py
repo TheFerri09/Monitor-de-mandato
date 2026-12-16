@@ -22,6 +22,8 @@ import json
 import os
 import re
 import socket
+import ssl
+import zipfile
 import subprocess
 import sys
 import threading
@@ -36,7 +38,7 @@ from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSAO = "2.4.0"
+VERSAO = "2.5.0"
 REPO_ATUALIZACAO = "TheFerri09/Monitor-de-mandato"  # repositório no GitHub onde ficam as versões novas
 BASE = os.path.dirname(os.path.abspath(__file__))
 CONFIG = os.environ.get("MONITOR_CONFIG", os.path.join(BASE, "config.json"))
@@ -111,9 +113,37 @@ def contem(texto_norm, frase):
     return bool(f) and re.search(r"(?<![a-z0-9])" + re.escape(f) + r"(?![a-z0-9])", texto_norm) is not None
 
 
+_CTX = []
+
+
+def contexto_ssl():
+    """No Mac, o Python que vem junto não acha os certificados sozinho: usa os do próprio macOS."""
+    if _CTX:
+        return _CTX[0]
+    ctx = None
+    if sys.platform == "darwin":
+        caminhos = ssl.get_default_verify_paths()
+        if not (caminhos.cafile and os.path.exists(caminhos.cafile)):
+            pem = os.path.join(DADOS, "certificados.pem")
+            try:
+                if not os.path.exists(pem) or time.time() - os.path.getmtime(pem) > 7 * 86400:
+                    saida = subprocess.run(["/usr/bin/security", "find-certificate", "-a", "-p",
+                                            "/System/Library/Keychains/SystemRootCertificates.keychain"],
+                                           capture_output=True, timeout=60).stdout
+                    if b"BEGIN CERTIFICATE" in saida:
+                        os.makedirs(DADOS, exist_ok=True)
+                        with open(pem, "wb") as f:
+                            f.write(saida)
+                ctx = ssl.create_default_context(cafile=pem)
+            except Exception as e:
+                log("Certificados do macOS indisponíveis: %s" % e)
+    _CTX.append(ctx)
+    return ctx
+
+
 def http_get(url, accept=None, timeout=25):
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": accept or "*/*"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
+    with urllib.request.urlopen(req, timeout=timeout, context=contexto_ssl()) as r:
         return r.read()
 
 
@@ -901,9 +931,17 @@ def versao_tupla(v):
     return tuple(int(x) for x in re.findall(r"\d+", str(v))[:3]) or (0,)
 
 
+def plataforma():
+    return "windows" if os.name == "nt" else "mac" if sys.platform == "darwin" else "outro"
+
+
 def pode_instalar():
-    """Só o programa instalado no Windows (com o Python que vem junto) se atualiza sozinho."""
-    return os.name == "nt" and os.path.exists(os.path.join(BASE, "python", "pythonw.exe"))
+    """Só o programa instalado (com o Python que vem junto) se atualiza sozinho: Windows ou Mac."""
+    if plataforma() == "windows":
+        return os.path.exists(os.path.join(BASE, "python", "pythonw.exe"))
+    if plataforma() == "mac":
+        return os.path.exists(os.path.join(BASE, "python", "bin", "python3"))
+    return False
 
 
 def procurar_atualizacao(estado, forcar=False):
@@ -916,6 +954,8 @@ def procurar_atualizacao(estado, forcar=False):
     url = "https://raw.githubusercontent.com/%s/main/atualizacao.json?t=%d" % (REPO_ATUALIZACAO, time.time())
     r = json.loads(http_get(url, accept="application/json").decode("utf-8-sig"))
     versao = str(r.get("versao") or "")
+    if plataforma() == "mac":  # o Mac tem instalador próprio, descrito em "mac"
+        r = dict(r.get("mac") or {}, versao=versao, notas=r.get("notas"), data=r.get("data"))
     link, sha = str(r.get("url") or ""), str(r.get("sha256") or "").lower()
     confiavel = link.startswith(("https://raw.githubusercontent.com/%s/" % REPO_ATUALIZACAO, "https://github.com/%s/" % REPO_ATUALIZACAO))
     if confiavel and re.match(r"^[0-9a-f]{64}$", sha) and versao_tupla(versao) > versao_tupla(VERSAO):
@@ -931,16 +971,25 @@ def instalar_atualizacao(info):
     """Baixa o instalador novo, confere a assinatura SHA-256 e roda em modo silencioso na mesma pasta.
     O instalador desliga este monitor, troca os arquivos e liga o monitor de novo."""
     if not pode_instalar():
-        raise RuntimeError("a atualização automática só funciona no programa instalado no Windows")
+        raise RuntimeError("a atualização automática só funciona no programa instalado (Windows ou Mac)")
     dados = http_get(info["url"], timeout=180)
     if hashlib.sha256(dados).hexdigest() != info["sha256"]:
         raise RuntimeError("o arquivo baixado não confere com a versão publicada; atualização cancelada")
     pasta = os.path.join(DADOS, "atualizacao")
     os.makedirs(pasta, exist_ok=True)
+    log("Instalando a versão %s..." % info["versao"])
+    if plataforma() == "mac":  # zip com o Instalar.command: roda em silêncio, na mesma pasta
+        destino = os.path.join(pasta, "mac-%s" % info["versao"])
+        with zipfile.ZipFile(__import__("io").BytesIO(dados)) as z:
+            z.extractall(destino)
+        script = next(os.path.join(r, "Instalar.command") for r, _, fs in os.walk(destino) if "Instalar.command" in fs)
+        subprocess.Popen(["/bin/bash", script], env=dict(os.environ, SILENCIOSO="1", DESTINO=BASE),
+                         start_new_session=True, close_fds=True,
+                         stdout=open(os.path.join(DADOS, "atualizacao.log"), "ab"), stderr=subprocess.STDOUT)
+        return
     exe = os.path.join(pasta, "Instalar-%s.exe" % info["versao"])
     with open(exe, "wb") as f:
         f.write(dados)
-    log("Instalando a versão %s..." % info["versao"])
     flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
     subprocess.Popen([exe, "/S", "/D=" + BASE], creationflags=flags, close_fds=True)  # /D precisa ser o último
 
@@ -1141,6 +1190,12 @@ def painel(abrir=True):
             webbrowser.open(url)
         return
     srv = ThreadingHTTPServer(("127.0.0.1", porta), Painel)
+    try:  # o instalador do Mac usa este número para desligar o monitor antes de atualizar
+        os.makedirs(DADOS, exist_ok=True)
+        with open(os.path.join(DADOS, "monitor.pid"), "w") as f:
+            f.write(str(os.getpid()))
+    except Exception:
+        pass
 
     def laco():
         while True:

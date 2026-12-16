@@ -538,7 +538,7 @@ function atualizacao(){
  $("ver").textContent=D.demo?"Exemplo":"Versão "+(D.versao||"");
  if(!D.demo&&D.versao){if(versaoVista&&versaoVista!==D.versao)toast({tipo:"novo",titulo:"Programa atualizado",deputado:"Monitor",texto:"Agora na versão "+D.versao+"."});versaoVista=D.versao}
  const u=D.atualizacao;$("updbox").hidden=!u;if(!u)return;
- $("updbox").innerHTML=`<div><b>Versão ${esc(u.versao)} disponível</b><p>${esc(u.notas||"")}</p><p>${D.auto_atualizar?"Ela é instalada sozinha. Se preferir, instale agora; a tela volta em alguns segundos.":"A instalação automática funciona no programa instalado no Windows."}</p></div>${D.auto_atualizar?'<button class="pri" id="instb">Atualizar agora</button>':""}`;
+ $("updbox").innerHTML=`<div><b>Versão ${esc(u.versao)} disponível</b><p>${esc(u.notas||"")}</p><p>${D.auto_atualizar?"Ela é instalada sozinha. Se preferir, instale agora; a tela volta em alguns segundos.":"A instalação automática funciona no programa instalado (Windows ou Mac)."}</p></div>${D.auto_atualizar?'<button class="pri" id="instb">Atualizar agora</button>':""}`;
 }
 function tudo(){atualizacao();intro();perfis();abas();feat();news();agenda();ntfs();prjs();fotosQuebradas()}
 

@@ -1,0 +1,31 @@
+TERMÔMETRO DO BALEIA-MARUSSA — MAC
+==================================
+
+COMO INSTALAR
+  1. Dê dois cliques no arquivo baixado (.zip) para abrir a pasta.
+  2. Dê dois cliques em "Instalar.command".
+     Se o Mac disser que não pode abrir porque é de "desenvolvedor não identificado":
+       - clique em OK;
+       - abra Ajustes do Sistema > Privacidade e Segurança;
+       - role até o fim e clique em "Abrir Mesmo Assim" ao lado de "Instalar.command";
+       - confirme com a sua senha e clique em Abrir.
+     (Nos Macs mais antigos: clique com o botão direito em "Instalar.command" > Abrir > Abrir.)
+  3. Uma janela do Terminal mostra o andamento. No fim, o painel abre no navegador.
+
+COMO ABRIR
+  Use "Termômetro Baleia-Marussa" na Mesa (Desktop) ou em Aplicativos (na sua pasta pessoal).
+  O monitor liga sozinho quando o Mac inicia.
+
+ATUALIZAÇÕES
+  O programa se atualiza sozinho pelo GitHub (TheFerri09/Monitor-de-mandato).
+  Para procurar na hora, use "Procurar atualização", no fim da tela.
+
+ONDE FICA CADA COISA
+  Pasta "TERMÔMETRO DO BALEIA-MARUSSA", na sua pasta pessoal:
+    config.json   temas e projetos
+    dados/        situação dos projetos, avisos, fotos e histórico
+    python/       o Python que o programa usa (não mexa)
+
+PARA DESINSTALAR
+  Dê dois cliques em "Desinstalar.command", dentro dessa pasta.
+  config.json e dados/ são mantidos.
