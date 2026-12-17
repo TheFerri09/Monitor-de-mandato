@@ -1,11 +1,11 @@
 {
- "versao": "2.10.0",
+ "versao": "2.11.0",
  "data": "2026-12-17",
- "notas": "Painel do dia, tarefas do gabinete, anotações nos projetos, contatos do relator e do presidente da comissão, datas importantes, frases dos discursos, card para Instagram, termômetro que aprende, temas da semana, aviso de projeto parado, mapa das emendas, senha no painel e modo apresentação.",
+ "notas": "Alerta de crise com nota de resposta, clipping diário em PDF às 7h, agenda para o calendário (.ics), requerimentos e indicações, votos por tema, quem mais aparece na base, arquivo de notícias de 90 dias com busca, metas da semana da equipe e backup automático diário.",
  "url": "https://raw.githubusercontent.com/TheFerri09/Monitor-de-mandato/main/versoes/Termometro-Windows.exe",
- "sha256": "5f9b19a453c112fdb4da25bebb41d06dbf540c0fed6512d69815d484dd6288a3",
+ "sha256": "5e5badd4eb5f85250c0fdacdc856354a4b58785ca84d4d721ba5c1d4678f9bdb",
  "mac": {
   "url": "https://raw.githubusercontent.com/TheFerri09/Monitor-de-mandato/main/versoes/Termometro-Mac.zip",
-  "sha256": "cddcadaf23de87d2a882a1359405d3f1fdf6466825723bba7385ba71bbe2b300"
+  "sha256": "24aaa9a49f2c82726c58d55e5caed919c324167c272fa0be2a127b36f25ce611"
  }
 }

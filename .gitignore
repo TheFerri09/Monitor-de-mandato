@@ -6,3 +6,5 @@ dados/
 __pycache__/
 !versoes/*.exe
 !versoes/*.zip
+Relatórios/
+Backups/

@@ -38,7 +38,7 @@ from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSAO = "2.10.0"
+VERSAO = "2.11.0"
 # Repositórios no GitHub onde ficam as versões novas, na ordem em que são procurados.
 # O primeiro é público e guarda só os instaladores; o segundo (o do código) pode virar privado.
 REPOS_ATUALIZACAO = ["TheFerri09/Monitor-de-mandato-versoes", "TheFerri09/Monitor-de-mandato"]
@@ -83,6 +83,7 @@ PADRAO = {
     "transparencia_chave": "",  # chave gratuita da API do Portal da Transparência (emendas)
     "datas": [],        # datas próprias: "dd/mm Texto" (aniversário de cidade, evento da base...)
     "senha": None,      # senha do painel (guardada só como hash)
+    "metas": {"comentadas_semana": 10, "aproveitamento": 60, "horas": 4, "por_pessoa": 3},  # metas semanais da equipe
 }
 
 TRAVA = threading.Lock()      # protege o estado
@@ -496,7 +497,7 @@ def config_para_tela():
     return {"deputados": saida, "alertas": cfg.get("alertas", PADRAO["alertas"]),
             "sem_relacao": cfg.get("sem_relacao", []), "equipe": ", ".join(cfg.get("equipe", [])),
             "transparencia_chave": ("•" * 8 + ch[-4:]) if ch else "", "datas": "\n".join(cfg.get("datas", [])),
-            "tem_senha": bool(cfg.get("senha"))}
+            "tem_senha": bool(cfg.get("senha")), "metas": dict(PADRAO["metas"], **(cfg.get("metas") or {}))}
 
 
 def salvar_config_da_tela(dados):
@@ -540,6 +541,8 @@ def _salvar_config(dados):
                           "silencio_de": hora(al.get("silencio_de"), "22:00"), "silencio_ate": hora(al.get("silencio_ate"), "07:00")}
     if "equipe" in dados:
         cfg["equipe"] = lista(str(dados.get("equipe") or ""))[:20]
+    if isinstance(dados.get("metas"), dict):
+        cfg["metas"] = {k: max(0, min(1000, int(float(dados["metas"].get(k) or 0)))) for k in PADRAO["metas"]}
     if "datas" in dados:
         cfg["datas"] = [l.strip()[:140] for l in str(dados.get("datas") or "").splitlines() if re.match(r"\s*\d{1,2}/\d{1,2}", l)][:100]
     ch = str(dados.get("transparencia_chave") or "").strip()
@@ -642,6 +645,11 @@ def marcar(dados):
         for k in [k for k, v in marcas.items() if v.get("quando", "") < limite]:
             del marcas[k]
         gravar_json(ESTADO, e)
+    if acao in ("comentado", "ignorar", "desfazer"):
+        try:
+            marcar_historico(ch, acao)
+        except Exception as ex:
+            log("ERRO ao marcar no histórico: %s" % ex)
     return True
 
 
@@ -1508,6 +1516,12 @@ def verificar_noticias(cfg, estado):
     ranking.sort(key=lambda r: r["max"], reverse=True)
     tendencias(ranking, estado)
     registrar_temas(estado, ranking)
+    verificar_crise(cfg, estado, ranking)
+    registrar_base(estado, ranking)
+    try:
+        guardar_historico(ranking)
+    except Exception as e:
+        log("ERRO no histórico de notícias: %s" % e)
     alertadas = estado.setdefault("alertadas", {})
     limite = (datetime.now() - timedelta(days=7)).isoformat()
     for k in [k for k, v in alertadas.items() if v < limite]:
@@ -2077,6 +2091,437 @@ button{width:100%;margin-top:12px;padding:13px;border:0;border-radius:12px;backg
 <button>Entrar</button><div class="e">__ERRO__</div></form></body></html>"""
 
 
+# ------------------------------------------------------------- Alerta de crise
+NEGATIVAS = ["critica", "criticad", "acusa", "acusad", "denuncia", "investiga", "polemica", "escandalo", "irregular",
+             "suspeit", "condenad", "multad", "repudio", "ataca", "atacad", "fake news", "mentira", "vaiad", "protesto",
+             "policia federal", "ministerio publico", "mpf", "tcu", "propina", "desvio", "cassacao", "afastad",
+             "inelegivel", "processad", "alvo de", "rebate", "detona", "polemic", "crise", "racha", "briga", "deboche",
+             "gafe", "pede desculpa", "pedido de desculpa", "nepotismo", "funcionario fantasma", "rachadinha"]
+
+
+def verificar_crise(cfg, estado, ranking):
+    """Notícia negativa que cita o deputado, ou que explodiu de repente: avisa na hora, mesmo no horário de silêncio."""
+    crises = estado.setdefault("crises", {})
+    agora = datetime.now()
+    for r in ranking:
+        tit = norm(r["titulo"])
+        neg = [w for w in NEGATIVAS if re.search(r"(?<![a-z0-9])" + re.escape(w), tit)]
+        for dep, t in r["deputados"].items():
+            if not t.get("cita"):
+                continue
+            pico = r.get("tendencia") == "subindo" and r.get("cobertura", 0) >= 5
+            if not (neg or (r.get("delicada") and pico)):
+                continue
+            k = "%s|%s" % (dep, r["chave"])
+            if k not in crises:
+                crises[k] = {"deputado": dep, "chave": r["chave"], "titulo": r["titulo"], "link": r["link"], "fontes": r.get("fontes", []),
+                             "palavras": neg[:3], "quando": agora_iso(), "cobertura": r.get("cobertura", 1)}
+                notificar(cfg, estado, "crise", dep, "Possível crise: %s" % r["titulo"][:140],
+                          "Notícia com tom negativo citando %s%s · %s. Veja antes que se espalhe." % (
+                              dep, " (%s)" % ", ".join(neg[:3]) if neg else "", ", ".join(r.get("fontes", [])[:3])), r["link"])
+            else:
+                crises[k]["cobertura"] = max(crises[k].get("cobertura", 1), r.get("cobertura", 1))
+            r.setdefault("crise", []).append(dep)
+    limite = (agora - timedelta(days=7)).isoformat()
+    for k in [k for k, v in crises.items() if v.get("quando", "") < limite]:
+        del crises[k]
+
+
+# ------------------------------------------------------------- Histórico de notícias (90 dias)
+ARQ_NOTICIAS = os.path.join(DADOS, "noticias.json")
+TRAVA_NOT = threading.Lock()
+
+
+def guardar_historico(ranking):
+    with TRAVA_NOT:
+        h = ler_json(ARQ_NOTICIAS, {})
+        agora = agora_iso()
+        for r in ranking:
+            v = h.get(r["chave"]) or {"primeira": agora}
+            v.update(titulo=r["titulo"], link=r["link"], fontes=r.get("fontes", [])[:4], data=r.get("data") or v.get("data") or agora,
+                     assuntos=r.get("assuntos", []), visto=agora, max=max(r["max"], v.get("max", 0)),
+                     notas={d: max(t["nota"], (v.get("notas") or {}).get(d, 0)) for d, t in r["deputados"].items()},
+                     cita=sorted({d for d, t in r["deputados"].items() if t.get("cita")} | set(v.get("cita", []))),
+                     projetos=sorted({p["identificacao"] for t in r["deputados"].values() for p in t.get("projetos", [])} | set(v.get("projetos", []))),
+                     base=sorted({c for t in r["deputados"].values() for c in t.get("base", [])} | set(v.get("base", []))),
+                     crise=bool(r.get("crise")) or v.get("crise", False))
+            h[r["chave"]] = v
+        limite = (datetime.now() - timedelta(days=90)).isoformat()
+        h = {k: v for k, v in h.items() if v.get("visto", "") >= limite}
+        if len(h) > 8000:
+            h = dict(sorted(h.items(), key=lambda kv: kv[1].get("visto", ""))[-8000:])
+        gravar_json(ARQ_NOTICIAS, h)
+
+
+def marcar_historico(ch, acao):
+    with TRAVA_NOT:
+        h = ler_json(ARQ_NOTICIAS, {})
+        if ch in h:
+            if acao in ("comentado", "ignorar"):
+                h[ch]["acao"] = acao
+            else:
+                h[ch].pop("acao", None)
+            gravar_json(ARQ_NOTICIAS, h)
+
+
+def buscar_historico(q="", dep="", filtro="", dias=90, limite=150):
+    with TRAVA_NOT:
+        h = ler_json(ARQ_NOTICIAS, {})
+    termos = [w for w in norm(q).split() if len(w) >= 2]
+    desde = (datetime.now() - timedelta(days=int(dias or 90))).isoformat()
+    saida = []
+    for k, v in h.items():
+        if v.get("visto", "") < desde:
+            continue
+        t = norm(v.get("titulo", "") + " " + " ".join(v.get("fontes", [])) + " " + " ".join(v.get("projetos", [])) + " " + " ".join(v.get("assuntos", [])))
+        if termos and not all(w in t for w in termos):
+            continue
+        if dep and dep not in (v.get("notas") or {}):
+            continue
+        if filtro == "cita" and not (v.get("cita") if not dep else dep in v.get("cita", [])):
+            continue
+        if filtro == "projeto" and not v.get("projetos"):
+            continue
+        if filtro == "base" and not v.get("base"):
+            continue
+        if filtro == "comentado" and v.get("acao") != "comentado":
+            continue
+        if filtro == "crise" and not v.get("crise"):
+            continue
+        saida.append(dict(v, chave=k))
+    saida.sort(key=lambda v: str(v.get("data") or v.get("primeira")), reverse=True)
+    return {"total": len(saida), "itens": saida[:limite], "guardadas": len(h)}
+
+
+# ------------------------------------------------------------- Quem mais aparece na base
+def registrar_base(estado, ranking):
+    bc = estado.setdefault("base_cit", {})
+    for r in ranking:
+        cidades = sorted({c for t in r["deputados"].values() for c in t.get("base", [])})
+        if not cidades:
+            continue
+        v = bc.get(r["chave"]) or {"quando": agora_iso()}
+        v.update(titulo=r["titulo"], link=r["link"], cidades=cidades, outros=r.get("outros", []),
+                 deps=sorted(d for d, t in r["deputados"].items() if t.get("cita")))
+        bc[r["chave"]] = v
+    limite = (datetime.now() - timedelta(days=30)).isoformat()
+    for k in [k for k, v in bc.items() if v.get("quando", "") < limite]:
+        del bc[k]
+
+
+def quem_aparece_base(estado, cfg):
+    cont = {}
+    meus = {d["nome"] for d in cfg["deputados"]}
+    for v in estado.get("base_cit", {}).values():
+        for nome in list(v.get("outros", [])) + list(v.get("deps", [])):
+            x = cont.setdefault(nome, {"nome": nome, "n": 0, "cidades": set(), "ultima": "", "titulo": "", "link": "", "eu": nome in meus})
+            x["n"] += 1
+            x["cidades"].update(v.get("cidades", []))
+            if v.get("quando", "") > x["ultima"]:
+                x["ultima"], x["titulo"], x["link"] = v["quando"], v["titulo"], v["link"]
+    saida = sorted(cont.values(), key=lambda x: (-x["n"], x["nome"]))[:15]
+    for x in saida:
+        x["cidades"] = sorted(x["cidades"])[:6]
+    return {"lista": saida, "noticias": len(estado.get("base_cit", {}))}
+
+
+# ------------------------------------------------------------- Votos por tema
+def votos_por_tema(estado, cfg):
+    saida = {}
+    for dep in cfg["deputados"]:
+        temas_dep = dep.get("temas", [])
+        grupos = {}
+        for v in estado.get("votos", []):
+            if v["deputado"] != dep["nome"]:
+                continue
+            t = " " + norm(v.get("descricao", "") + " " + v.get("proposicao", "")) + " "
+            achados = [nome for nome, chaves in ASSUNTOS if nome not in ("Congresso", "Esportes") and any(k in t for k in chaves)]
+            achados += [capitalizar(x) for x in temas_dep if contem(t, x) and capitalizar(x) not in achados]
+            for tema in achados or ["Outros temas"]:
+                g = grupos.setdefault(tema, {"tema": tema, "sim": 0, "nao": 0, "outros": 0, "ausente": 0, "n": 0, "com_partido": 0, "base_partido": 0, "itens": []})
+                g["n"] += 1
+                chave_v = {"Sim": "sim", "Não": "nao", "Não votou": "ausente"}.get(v["voto"], "outros")
+                g[chave_v] += 1
+                if v.get("maioria_partido") and v["voto"] in ("Sim", "Não"):
+                    g["base_partido"] += 1
+                    g["com_partido"] += v["voto"] == v["maioria_partido"]
+                if len(g["itens"]) < 8:
+                    g["itens"].append({k: v.get(k) for k in ("data", "voto", "descricao", "proposicao", "link")})
+        saida[dep["nome"]] = sorted(grupos.values(), key=lambda g: (g["tema"] == "Outros temas", -g["n"]))
+    return saida
+
+
+def capitalizar(s):
+    return s[:1].upper() + s[1:]
+
+
+# ------------------------------------------------------------- Requerimentos e indicações
+TIPOS_OUTRAS = {"REQ": "Requerimento", "INC": "Indicação", "RIC": "Requerimento de informação"}
+
+
+def verificar_outras(cfg, estado):
+    """Requerimentos, indicações e pedidos de informação de cada um (últimos 12 meses). Uma vez por dia."""
+    agora = datetime.now()
+    if estado.get("outras_em", "")[:10] == agora.strftime("%Y-%m-%d"):
+        return
+    todas = estado.setdefault("outras", {})
+    primeira = not todas
+    for dep in cfg["deputados"]:
+        if not dep.get("id"):
+            continue
+        antigas = {x["id"] for x in todas.get(dep["nome"], [])}
+        lista_o = []
+        for sigla in TIPOS_OUTRAS:
+            try:
+                itens = paginas("%s/proposicoes?%s" % (CAMARA_API, urllib.parse.urlencode({
+                    "idDeputadoAutor": dep["id"], "siglaTipo": sigla, "dataApresentacaoInicio": (agora - timedelta(days=365)).strftime("%Y-%m-%d"),
+                    "itens": 100, "ordem": "DESC", "ordenarPor": "id"})), 4)
+            except Exception as e:
+                log("ERRO nos %s de %s: %s" % (sigla, dep["nome"], e))
+                lista_o += [x for x in todas.get(dep["nome"], []) if x["tipo"] == sigla]
+                continue
+            for p in itens:
+                lista_o.append({"id": p.get("id"), "tipo": p.get("siglaTipo") or sigla, "numero": p.get("numero"), "ano": p.get("ano"),
+                                "identificacao": "%s %s/%s" % (p.get("siglaTipo") or sigla, p.get("numero"), p.get("ano")),
+                                "ementa": (p.get("ementa") or "")[:400], "link": link_camara(p.get("id")),
+                                "visto": next((x.get("visto") for x in todas.get(dep["nome"], []) if x["id"] == p.get("id")), agora_iso())})
+        lista_o.sort(key=lambda x: x.get("id") or 0, reverse=True)
+        if not primeira and dep["nome"] in todas:
+            novos = [x for x in lista_o if x["id"] not in antigas]
+            for x in novos[:5]:
+                notificar(cfg, estado, "novo", dep["nome"], "Novo %s: %s" % (TIPOS_OUTRAS.get(x["tipo"], x["tipo"]).lower(), x["identificacao"]),
+                          x["ementa"][:300], x["link"])
+        todas[dep["nome"]] = lista_o[:300]
+    estado["outras_em"] = agora_iso()
+    log("Requerimentos e indicações: " + ", ".join("%s %d" % (k, len(v)) for k, v in todas.items()))
+
+
+# ------------------------------------------------------------- Agenda para o calendário (.ics)
+def _ics_txt(s):
+    return str(s or "").replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")
+
+
+def agenda_ics(estado, cfg):
+    linhas = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Monitor de Mandatos//PT-BR", "CALSCALE:GREGORIAN",
+              "X-WR-CALNAME:Monitor de Mandatos", "X-WR-TIMEZONE:America/Sao_Paulo",
+              "BEGIN:VTIMEZONE", "TZID:America/Sao_Paulo", "BEGIN:STANDARD", "DTSTART:19700101T000000", "TZOFFSETFROM:-0300",
+              "TZOFFSETTO:-0300", "TZNAME:-03", "END:STANDARD", "END:VTIMEZONE"]
+    carimbo = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+
+    def ev(uid, inicio, titulo, desc="", local="", link="", dia_todo=False):
+        try:
+            d = datetime.fromisoformat(str(inicio)[:19])
+        except ValueError:
+            return
+        linhas.extend(["BEGIN:VEVENT", "UID:%s@monitor-mandatos" % hashlib.sha1(uid.encode()).hexdigest()[:16], "DTSTAMP:" + carimbo])
+        if dia_todo:
+            linhas.extend(["DTSTART;VALUE=DATE:" + d.strftime("%Y%m%d"), "DTEND;VALUE=DATE:" + (d + timedelta(days=1)).strftime("%Y%m%d")])
+        else:
+            linhas.extend(["DTSTART;TZID=America/Sao_Paulo:" + d.strftime("%Y%m%dT%H%M%S"),
+                       "DTEND;TZID=America/Sao_Paulo:" + (d + timedelta(hours=2)).strftime("%Y%m%dT%H%M%S")])
+        linhas.append("SUMMARY:" + _ics_txt(titulo))
+        if desc or link:
+            linhas.append("DESCRIPTION:" + _ics_txt((desc + ("\n" + link if link and link.startswith("http") else "")).strip()))
+        if local:
+            linhas.append("LOCATION:" + _ics_txt(local))
+        if link and link.startswith("http"):
+            linhas.append("URL:" + link)
+        linhas.append("END:VEVENT")
+    for a in estado.get("agenda", []):
+        ev("ag|%s|%s|%s" % (a["evento"], a["pid"], a["deputado"]), a["data"], "Na pauta: %s%s (%s)" % (a["identificacao"], " - " + a["apelido"] if a.get("apelido") else "", a["deputado"]),
+           "%s · %s%s" % (a["orgao"], a["tipo"], " · Relator: " + a["relator"] if a.get("relator") else ""), a.get("local", ""), a.get("link", ""))
+    for a in estado.get("relatorias", []):
+        ev("rel|%s|%s" % (a["evento"], a["pid"]), a["data"], "Relatoria em pauta: %s (%s)" % (a["identificacao"], a["deputado"]), a.get("ementa", ""), a.get("local", ""), a.get("link", ""))
+    for a in estado.get("reunioes", []):
+        ev("reu|%s|%s" % (a["evento"], a["deputado"]), a["data"], "%s · %s (%s)" % (a["orgao"], a["tipo"], a["deputado"]), a.get("descricao", ""), a.get("local", ""), a.get("link", ""))
+    for t in estado.get("tarefas", []):
+        if t.get("prazo") and not t.get("feita"):
+            ev("tar|" + t["id"], t["prazo"], "Tarefa: " + t["texto"], "Responsável: " + t["responsavel"] if t.get("responsavel") else "", dia_todo=True)
+    for d in proximas_datas(cfg, 60):
+        ev("data|%s|%s" % (d["data"], d["titulo"]), d["data"], d["titulo"], "Data importante" if d["tipo"] != "campanha" else "Campanha do mês", dia_todo=True)
+    linhas.append("END:VCALENDAR")
+    saida = []
+    for l in linhas:  # linhas de no máximo 75 bytes, como pede o formato
+        b = l.encode("utf-8")
+        while len(b) > 75:
+            corte = 75
+            while corte > 0 and (b[corte] & 0xC0) == 0x80:
+                corte -= 1
+            saida.append(b[:corte])
+            b = b" " + b[corte:]
+        saida.append(b)
+    return b"\r\n".join(saida) + b"\r\n"
+
+
+# ------------------------------------------------------------- Metas da equipe
+def metas_semana(estado, cfg):
+    m = dict(PADRAO["metas"], **(cfg.get("metas") or {}))
+    d = desempenho(estado)["d7"]
+    lim = (datetime.now() - timedelta(days=7)).isoformat()
+    pessoas = {n: 0 for n in cfg.get("equipe", [])}
+    marcas = estado.get("marcas", {})
+    for ch, r in estado.get("responsaveis", {}).items():
+        mk = marcas.get(ch) or {}
+        if mk.get("acao") == "comentado" and mk.get("quando", "") >= lim:
+            pessoas[r["nome"]] = pessoas.get(r["nome"], 0) + 1
+    return {"metas": m, "comentadas": d["comentadas"], "boas": d["boas"],
+            "aproveitamento": round(100 * d["comentadas"] / d["boas"]) if d["boas"] else None, "horas": d["horas"],
+            "pessoas": [{"nome": k, "comentadas": v} for k, v in sorted(pessoas.items(), key=lambda kv: -kv[1])]}
+
+
+# ------------------------------------------------------------- Clipping diário (PDF às 7h)
+def pasta_clipping():
+    return os.path.join(pasta_relatorios(), "Clipping")
+
+
+def clipping_pdf(cfg, estado, dia):
+    pdf = PDF("Monitor de Mandatos · clipping de %s · gerado em %s" % (dia.strftime("%d/%m/%Y"), datetime.now().strftime("%d/%m/%Y %H:%M")))
+    pdf.ret(0, pdf.A - 110, pdf.L, 110, "#0b2a6f")
+    pdf.ret(0, pdf.A - 114, pdf.L, 4, "#f59f00")
+    pdf.texto(pdf.M, pdf.A - 56, "Clipping do dia", 24, True, "#ffffff")
+    sem = ["segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado", "domingo"][dia.weekday()]
+    pdf.texto(pdf.M, pdf.A - 82, "%s, %d de %s de %d" % (sem, dia.day, MESES[dia.month - 1], dia.year), 13, False, "#d6e2ff")
+    pdf.y = pdf.A - 140
+    ranking = estado.get("ranking", [])
+    limite = (dia - timedelta(days=1, hours=7)).isoformat()
+    recentes = [r for r in ranking if (r.get("data") or "")[:19] >= limite[:19] or not r.get("data")]
+    crises = [c for c in estado.get("crises", {}).values() if c.get("quando", "") >= limite]
+    if crises:
+        pdf.secao("Atenção: possíveis crises", "#c92a2a")
+        for c in crises[:8]:
+            pdf.paragrafo("%s — %s (%s)" % (c["deputado"], c["titulo"], ", ".join(c.get("fontes", [])[:2])), 10, marcador="•", depois=2)
+    hoje = dia.strftime("%Y-%m-%d")
+    pauta = [a for a in estado.get("agenda", []) + estado.get("relatorias", []) + estado.get("reunioes", []) if str(a.get("data", ""))[:10] == hoje]
+    if pauta:
+        pdf.secao("Na agenda de hoje", "#0ca678")
+        for a in sorted(pauta, key=lambda a: a["data"]):
+            pdf.paragrafo("%s · %s · %s%s (%s)" % (a["data"][11:16], a.get("orgao", ""), a.get("identificacao") or a.get("tipo", ""),
+                                                 " — relatoria" if a in estado.get("relatorias", []) else "", a["deputado"]), 10, marcador="•", depois=1)
+    for dep in cfg["deputados"]:
+        n = dep["nome"]
+        cor = "#1d4ed8" if not norm(n).startswith("marussa") else "#7c3aed"
+        meus = sorted([r for r in recentes if r["deputados"].get(n, {}).get("nota", 0) >= 40 and (
+            r["deputados"][n].get("cita") or r["deputados"][n].get("projetos") or r["deputados"][n].get("temas") or r["deputados"][n].get("base"))],
+            key=lambda r: -r["deputados"][n]["nota"])
+        pdf.secao(n, cor)
+        cita = [r for r in meus if r["deputados"][n].get("cita")]
+        resto = [r for r in meus if r not in cita]
+        if not meus:
+            pdf.paragrafo("Nenhuma notícia relevante nas últimas 24 horas.", 10, cor="#8a92a6")
+        for titulo_sec, lst in (("Citações diretas", cita[:10]), ("Ligadas a projetos, temas e base", resto[:12])):
+            if not lst:
+                continue
+            pdf.paragrafo(titulo_sec, 11.5, True, cor, depois=2)
+            for r in lst:
+                t = r["deputados"][n]
+                pdf.paragrafo("[%d] %s" % (t["nota"], r["titulo"]), 10, marcador="•", depois=0)
+                pdf.paragrafo("%s · %s" % (", ".join(r.get("fontes", [])[:3]), " · ".join(t.get("motivos", [])[:3])), 8.5, cor="#6b7080", recuo=12, depois=3)
+            pdf.y -= 4
+    pdf.paragrafo("Notas de 0 a 100: o termômetro de quanto cada notícia é boa para o deputado comentar.", 8.5, cor="#8a92a6")
+    return pdf.gerar()
+
+
+def salvar_clipping(cfg, estado, dia):
+    dados = clipping_pdf(cfg, estado, dia)
+    try:
+        os.makedirs(pasta_clipping(), exist_ok=True)
+        with open(os.path.join(pasta_clipping(), "Clipping-%s.pdf" % dia.strftime("%Y-%m-%d")), "wb") as f:
+            f.write(dados)
+        antigos = sorted(x for x in os.listdir(pasta_clipping()) if x.startswith("Clipping-"))
+        for x in antigos[:-60]:  # guarda os últimos 60 dias
+            os.remove(os.path.join(pasta_clipping(), x))
+    except Exception as e:
+        log("ERRO ao guardar o clipping: %s" % e)
+    return dados
+
+
+def verificar_clipping(cfg, estado):
+    agora = datetime.now()
+    hoje = agora.strftime("%Y-%m-%d")
+    if agora.hour < 7 or estado.get("clipping_feito") == hoje or not estado.get("ranking"):
+        return
+    salvar_clipping(cfg, estado, agora)
+    estado["clipping_feito"] = hoje
+    notificar(cfg, estado, "relatorio", "Equipe", "Clipping de hoje pronto",
+              "As notícias das últimas 24 horas sobre os dois, em PDF. Fica guardado na pasta Relatórios/Clipping.",
+              "/api/clipping?d=%s" % hoje)
+
+
+# ------------------------------------------------------------- Backup automático
+PASTA_BACKUP = os.path.join(BASE, "Backups")
+RESTAURADO_EM = 0.0
+
+
+def fazer_backup(motivo="backup"):
+    os.makedirs(PASTA_BACKUP, exist_ok=True)
+    nome = "%s-%s.zip" % (motivo, datetime.now().strftime("%Y-%m-%d-%H%M"))
+    destino = os.path.join(PASTA_BACKUP, nome)
+    with TRAVA, TRAVA_CFG, TRAVA_NOT:
+        with zipfile.ZipFile(destino, "w", zipfile.ZIP_DEFLATED) as z:
+            for arq, dentro in ((CONFIG, "config.json"), (ESTADO, "dados/estado.json"), (ARQ_NOTICIAS, "dados/noticias.json")):
+                if os.path.exists(arq):
+                    z.write(arq, dentro)
+            if os.path.isdir(FOTOS):
+                for f in os.listdir(FOTOS):
+                    if f.startswith("escolhida_"):
+                        z.write(os.path.join(FOTOS, f), "dados/fotos/" + f)
+    automaticos = sorted(x for x in os.listdir(PASTA_BACKUP) if x.startswith("backup-") and x.endswith(".zip"))
+    for x in automaticos[:-14]:  # guarda os 14 mais novos
+        os.remove(os.path.join(PASTA_BACKUP, x))
+    log("Backup feito: %s" % nome)
+    return nome
+
+
+def lista_backups():
+    if not os.path.isdir(PASTA_BACKUP):
+        return []
+    saida = []
+    for x in sorted(os.listdir(PASTA_BACKUP), reverse=True):
+        if re.match(r"^[a-z-]+-\d{4}-\d{2}-\d{2}-\d{4}\.zip$", x):
+            st = os.stat(os.path.join(PASTA_BACKUP, x))
+            saida.append({"nome": x, "tamanho": st.st_size, "quando": datetime.fromtimestamp(st.st_mtime).isoformat(timespec="seconds"),
+                          "automatico": x.startswith("backup-")})
+    return saida[:40]
+
+
+def restaurar_backup(nome):
+    if not re.match(r"^[a-z-]+-\d{4}-\d{2}-\d{2}-\d{4}\.zip$", str(nome or "")):
+        raise ValueError("backup inválido")
+    arq = os.path.join(PASTA_BACKUP, nome)
+    if not os.path.exists(arq):
+        raise ValueError("backup não encontrado")
+    with zipfile.ZipFile(arq) as z:
+        nomes = set(z.namelist())
+        if "config.json" not in nomes:
+            raise ValueError("o arquivo não é um backup do monitor")
+        json.loads(z.read("config.json").decode("utf-8"))
+        fazer_backup("antes-de-restaurar")
+        with TRAVA, TRAVA_CFG, TRAVA_NOT:
+            for dentro, arq_dest in (("config.json", CONFIG), ("dados/estado.json", ESTADO), ("dados/noticias.json", ARQ_NOTICIAS)):
+                if dentro in nomes:
+                    tmp = arq_dest + ".tmp"
+                    with open(tmp, "wb") as f:
+                        f.write(z.read(dentro))
+                    os.replace(tmp, arq_dest)
+            for dentro in nomes:
+                m = re.match(r"^dados/fotos/(escolhida_\d+)$", dentro)
+                if m:
+                    os.makedirs(FOTOS, exist_ok=True)
+                    with open(os.path.join(FOTOS, m.group(1)), "wb") as f:
+                        f.write(z.read(dentro))
+    global RESTAURADO_EM
+    RESTAURADO_EM = time.time()
+    log("Backup restaurado: %s" % nome)
+
+
+def verificar_backup(cfg, estado):
+    hoje = datetime.now().strftime("%Y-%m-%d")
+    if estado.get("backup_feito") == hoje:
+        return
+    fazer_backup()  # o estado.json já foi gravado no passo anterior
+    estado["backup_feito"] = hoje
+
+
 # ------------------------------------------------------------- Relatório do mês (PDF)
 MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"]
 _HELV = ([278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278] + [556] * 10 +
@@ -2458,17 +2903,22 @@ def ciclo():
     if RODANDO.is_set():
         return
     RODANDO.set()
+    inicio = time.time()
     try:
         cfg = carregar_config()
         with TRAVA:
             estado = ler_json(ESTADO, {})
         for passo in (verificar_projetos, verificar_comissoes, verificar_agenda, verificar_mandato, verificar_comparativo,
                       verificar_emendas, verificar_noticias, verificar_relatorio_mes, verificar_contatos,
-                      verificar_parados, verificar_datas, verificar_tarefas):
+                      verificar_parados, verificar_datas, verificar_tarefas, verificar_outras, verificar_clipping,
+                      verificar_backup):
             try:
                 passo(cfg, estado)
             except Exception as e:
                 log("ERRO em %s: %s" % (passo.__name__, e))
+            if RESTAURADO_EM > inicio:  # um backup foi restaurado no meio: não grava por cima
+                log("Verificação interrompida: backup restaurado")
+                return
             with TRAVA:  # junta com o que o painel marcou como lido nesse meio tempo
                 atual = ler_json(ESTADO, {})
                 lidas = {n["id"] for n in atual.get("notificacoes", []) if n.get("lida")}
@@ -2560,7 +3010,11 @@ def dados_painel():
             "emendas": {k: dict(v, lista=v.get("lista", [])[:40]) for k, v in (e.get("emendas") or {}).items()},
             "emendas_chave": bool(cfg.get("transparencia_chave")), "emendas_erro": e.get("emendas_erro", ""),
             "emendas_em": e.get("emendas_em", ""), "anotacoes": e.get("anotacoes", {}), "tarefas": e.get("tarefas", []),
-            "datas": proximas_datas(cfg), "temas_semana": temas_semana(e), "tem_senha": bool(cfg.get("senha")),
+            "datas": proximas_datas(cfg), "temas_semana": temas_semana(e),
+            "crises": sorted([c for c in e.get("crises", {}).values() if c.get("quando", "") >= (datetime.now() - timedelta(hours=48)).isoformat()],
+                             key=lambda c: c["quando"], reverse=True),
+            "outras": e.get("outras", {}), "votos_tema": votos_por_tema(e, cfg), "base_quem": quem_aparece_base(e, cfg),
+            "metas": metas_semana(e, cfg), "backups": lista_backups()[:10], "clipping_hoje": e.get("clipping_feito", ""), "tem_senha": bool(cfg.get("senha")),
             "aprendizado_n": sum(sum(v) for v in (e.get("aprendizado") or {}).get("ass", {}).values()),
             "relatorios_mes": relatorios_disponiveis(e), "desempenho": desempenho(e), "atualizacao": atualizacao_pendente(), "auto_atualizar": pode_instalar(), "marcas": e.get("marcas", {}), "alertas": cfg.get("alertas", PADRAO["alertas"]),
             "atualizado_em": e.get("atualizado_em", ""), "noticias_em": e.get("noticias_em", ""),
@@ -2651,6 +3105,35 @@ class Painel(BaseHTTPRequestHandler):
         if m:
             mp = mapa_uf(m.group(1))
             return self._env(json.dumps(mp or {}, ensure_ascii=False).encode(), status=200 if mp else 404)
+        if self.path.startswith("/api/agenda.ics"):
+            with TRAVA:
+                e = ler_json(ESTADO, {})
+            corpo = agenda_ics(e, carregar_config())
+            return self._env(corpo, "text/calendar; charset=utf-8", cabecalhos=[("Content-Disposition", 'attachment; filename="agenda-mandatos.ics"')])
+        if self.path.startswith("/api/historico"):
+            q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            g = lambda k: (q.get(k) or [""])[0]
+            return self._env(json.dumps(buscar_historico(g("q"), g("dep"), g("filtro"), g("dias") or 90), ensure_ascii=False).encode())
+        m = re.match(r"/api/clipping\?d=(\d{4}-\d{2}-\d{2})", self.path)
+        if m:
+            arq = os.path.join(pasta_clipping(), "Clipping-%s.pdf" % m.group(1))
+            if os.path.exists(arq):
+                with open(arq, "rb") as f:
+                    dados = f.read()
+            else:
+                with TRAVA:
+                    e = ler_json(ESTADO, {})
+                dados = clipping_pdf(carregar_config(), e, datetime.strptime(m.group(1), "%Y-%m-%d"))
+            return self._env(dados, "application/pdf", cabecalhos=[("Content-Disposition", 'inline; filename="Clipping-%s.pdf"' % m.group(1))])
+        if self.path.startswith("/api/clipping-agora"):
+            with TRAVA:
+                e = ler_json(ESTADO, {})
+            dados = salvar_clipping(carregar_config(), e, datetime.now())
+            return self._env(dados, "application/pdf", cabecalhos=[("Content-Disposition", 'inline; filename="Clipping-%s.pdf"' % datetime.now().strftime("%Y-%m-%d"))])
+        m = re.match(r"/api/backup\?n=([A-Za-z0-9.-]+)", self.path)
+        if m and any(b["nome"] == m.group(1) for b in lista_backups()):
+            with open(os.path.join(PASTA_BACKUP, m.group(1)), "rb") as f:
+                return self._env(f.read(), "application/zip", cabecalhos=[("Content-Disposition", 'attachment; filename="%s"' % m.group(1))])
         if self.path in ("/", "/index.html"):
             with open(PAINEL, "rb") as f:
                 return self._env(f.read(), "text/html; charset=utf-8")
@@ -2699,6 +3182,19 @@ class Painel(BaseHTTPRequestHandler):
         if self.path == "/api/sair":
             encerrar_sessoes(self._token())
             return self._env(b'{"ok":true}', cabecalhos=[("Set-Cookie", "monitor_sessao=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict")])
+        if self.path == "/api/backup-agora":
+            try:
+                nome = fazer_backup("manual")
+                return self._env(json.dumps({"ok": True, "nome": nome, "backups": lista_backups()}, ensure_ascii=False).encode())
+            except Exception as ex:
+                return self._env(json.dumps({"ok": False, "erro": str(ex)}, ensure_ascii=False).encode(), status=500)
+        if self.path == "/api/restaurar":
+            tam = min(int(self.headers.get("Content-Length") or 0), 10000)
+            try:
+                restaurar_backup(json.loads(self.rfile.read(tam).decode("utf-8")).get("nome"))
+                return self._env(b'{"ok":true}')
+            except Exception as ex:
+                return self._env(json.dumps({"ok": False, "erro": str(ex)}, ensure_ascii=False).encode(), status=400)
         if self.path == "/api/atualizar":
             threading.Thread(target=ciclo, daemon=True).start()
             return self._env(b'{"ok":true}')

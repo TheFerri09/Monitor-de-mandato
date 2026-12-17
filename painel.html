@@ -583,6 +583,51 @@ body{background:var(--bg);padding-bottom:110px}
 #apr .chip{font-size:.7em}
 #apr .tmr{font-size:.8em}
 @media (max-width:700px){#apr .kp{grid-template-columns:repeat(2,1fr)}#apr .ln2{grid-template-columns:6em minmax(0,1fr) 3em}}
+
+/* ---------- 2.11: crise, arquivo, requerimentos, votos por tema, base, metas, backups ---------- */
+.crise{background:light-dark(#fff1f1,#2a1517);border:1.5px solid light-dark(#ffc9c9,#5c2328)}
+.crise .ch h2{color:light-dark(#c92a2a,#ff8787)}.crise .ch h2 svg{color:inherit}
+.cri{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center;padding:10px 0;border-top:1px solid light-dark(#ffd8d8,#4a2025)}
+.cri:first-of-type{border-top:0}
+.cri b{font-size:15px}.cri small{display:block;color:var(--mut);font-size:12.5px}
+.cri .nacts{margin:0}
+.hst{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;padding:10px 0;border-top:1px solid var(--ln);align-items:start}
+.hst:first-child{border-top:0}
+.hst .sc{min-width:40px;text-align:center;font-weight:800;font-size:14px;border-radius:10px;padding:4px 6px;color:#fff}
+.hst a{font-weight:700;font-size:14.5px;text-decoration:none}.hst a:hover{text-decoration:underline}
+.hst small{display:block;color:var(--mut);font-size:12.5px;margin-top:2px}
+.hbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0 6px}
+.hbar select{min-height:38px;border-radius:999px;padding:0 12px;background:var(--pn2);color:var(--ink);border:1px solid var(--ln);font:inherit;font-size:13.5px}
+.ot{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;padding:9px 0;border-top:1px solid var(--ln);font-size:14px;align-items:start}
+.ot:first-child{border-top:0}
+.ot .tp{font-size:11.5px;font-weight:800;border-radius:8px;padding:3px 8px;color:#fff;white-space:nowrap}
+.ot a{font-weight:700;text-decoration:none}.ot small{display:block;color:var(--mut)}
+.okp{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.okp div{background:var(--pn2);border-radius:14px;padding:8px 14px;font-size:13px}.okp b{font-size:20px;font-weight:800;display:block;line-height:1.1}
+.vtm{padding:9px 0;border-top:1px solid var(--ln)}.vtm:first-child{border-top:0}
+.vtm .hd{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:700}
+.vtm .hd small{color:var(--mut);font-weight:500}
+.stk{display:flex;height:12px;border-radius:999px;overflow:hidden;background:var(--pn2);margin-top:6px}
+.stk i{display:block;height:100%}
+.vtm details{font-size:13px;margin-top:4px}.vtm summary{cursor:pointer;color:var(--mut)}
+.vtm li{margin:3px 0}
+.vleg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin:6px 0}.vleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.bq{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--ln);font-size:14px}
+.bq:first-child{border-top:0}.bq .ps{font-weight:800;color:var(--mut);text-align:center}
+.bq.eu{background:light-dark(#eef4ff,#13203f);border-radius:12px;padding-inline:8px}
+.bq small{display:block;color:var(--mut);font-size:12.5px}.bq b.n{font-size:18px}
+.mt{margin-top:14px;border-top:1px solid var(--ln);padding-top:12px}
+.mt h3{font-size:15px;margin-bottom:6px}
+.tag2{font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 9px;background:var(--pn2);color:var(--mut)}
+.mtl{display:grid;grid-template-columns:minmax(0,1fr) minmax(60px,120px) 118px;gap:10px;align-items:center;font-size:13.5px;padding:4px 0}
+.mtl .bar{height:9px;border-radius:999px;background:var(--pn2);overflow:hidden}.mtl .bar i{display:block;height:100%;border-radius:999px}
+.mtl b{font-size:13px;white-space:nowrap;text-align:right}
+.bk{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:9px 0;border-top:1px solid var(--ln);font-size:14px}
+.bk:first-child{border-top:0}.bk small{display:block;color:var(--mut);font-size:12.5px}
+.bk .ab{min-height:34px}
+#outseg{flex-wrap:wrap;height:auto;max-width:100%}#outseg button{white-space:nowrap}
+.cfgdep .mg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px 12px}
+.cfgdep .mg input{padding-left:14px}
 </style>
 <script>try{const t=localStorage.getItem("monitor-tema");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
@@ -619,6 +664,7 @@ body{background:var(--bg);padding-bottom:110px}
   <div class="both" id="both"></div>
   <div class="upd" id="updbox" hidden></div>
   <div class="demo" id="demo" hidden>Dados de exemplo. No computador instalado, aparecem as notícias e os projetos reais.</div>
+  <section class="card crise" id="crisec" hidden><div class="ch"><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>Alerta de crise</h2><small>notícias negativas que citam os dois · 48 horas</small></div><div id="crib"></div></section>
   <section class="card diac" id="diac" hidden><div class="ch"><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span id="diat">Painel do dia</span></h2><button class="lnk" id="diax">Esconder</button></div><div class="dgrid" id="diab"></div></section>
   <section class="pcards" id="profiles"></section>
   <section class="card"><div class="ch"><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20v-6M12 20V8M19 20V4"/></svg>Resumo da Atuação</h2><span class="chipsel" id="kpper">Últimos 30 dias</span></div><div id="strip"></div></section>
@@ -630,7 +676,7 @@ body{background:var(--bg);padding-bottom:110px}
    </div>
    <div class="stack">
     <section class="card"><div class="ch"><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 6a9 9 0 0 1 0 12"/></svg>Notícias em Alta</h2><button class="lnk" data-ir="noticias">Ver todas →</button></div><div id="ultimas"></div></section>
-    <section class="card" id="agenda"><div class="ch"><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Agenda da Semana</h2><small id="agsub">próximos 7 dias</small></div><div class="segm agseg" id="agseg" role="group" aria-label="O que mostrar na agenda"><button data-ag="prj" aria-pressed="true">Projetos deles</button><button data-ag="com" aria-pressed="false">Comissões</button><button data-ag="rel" aria-pressed="false">Relatorias</button></div><div id="ags"></div></section>
+    <section class="card" id="agenda"><div class="ch"><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Agenda da Semana</h2><span style="display:flex;gap:8px;align-items:center"><small id="agsub">próximos 7 dias</small><button class="ab" id="icsb" title="Baixar a agenda, as tarefas e as datas para o Google Agenda, Outlook ou celular">📅 Calendário</button></span></div><div class="segm agseg" id="agseg" role="group" aria-label="O que mostrar na agenda"><button data-ag="prj" aria-pressed="true">Projetos deles</button><button data-ag="com" aria-pressed="false">Comissões</button><button data-ag="rel" aria-pressed="false">Relatorias</button></div><div id="ags"></div></section>
     <section class="card" id="tarc"><div class="ch"><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>Tarefas do Gabinete</h2><div class="tarh"><button class="ab" id="tarver" aria-pressed="false">Feitas</button><button class="ab ok" id="tarnova">+ Nova tarefa</button></div></div><div id="tarb"></div></section>
     <section class="card" id="datc"><div class="ch"><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>Datas Importantes</h2><small>próximos 45 dias</small></div><div id="datb"></div></section>
    </div>
@@ -658,6 +704,13 @@ body{background:var(--bg);padding-bottom:110px}
    <div id="prjs"></div>
    <button class="more ghost" id="pmore" hidden>Mostrar mais</button>
   </section>
+  <section class="card" id="histc"><div class="ch"><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/></svg>Arquivo de notícias</h2><small id="histn">últimos 90 dias</small></div>
+   <p class="tabdesc" style="margin:0">Todas as notícias que passaram pelo ranking nos últimos 90 dias. Use a busca lá em cima ou os filtros.</p>
+   <div class="hbar"><select id="hfil" aria-label="Filtro do arquivo"><option value="">Todas</option><option value="cita">Que citam os dois</option><option value="projeto">Ligadas a projetos</option><option value="base">Da base eleitoral</option><option value="comentado">Comentadas pela equipe</option><option value="crise">Alertas de crise</option></select><select id="hdias" aria-label="Período"><option value="7">7 dias</option><option value="30">30 dias</option><option value="90" selected>90 dias</option></select></div>
+   <div id="histb"></div><button class="more ghost" id="hmore" hidden>Mostrar mais</button></section>
+  <section class="card" id="outc"><div class="ch"><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v12H5.2L4 17.2z"/><path d="M8 8h8M8 12h5"/></svg>Requerimentos e indicações</h2><small>últimos 12 meses</small></div>
+   <div class="segm" id="outseg" role="group" aria-label="Tipo"><button data-o="" aria-pressed="true">Todos</button><button data-o="REQ" aria-pressed="false">Requerimentos</button><button data-o="INC" aria-pressed="false">Indicações</button><button data-o="RIC" aria-pressed="false">Pedidos de informação</button></div>
+   <div id="outb"></div></section>
  </section>
 
  <!-- ============ RELATÓRIOS ============ -->
@@ -668,12 +721,14 @@ body{background:var(--bg);padding-bottom:110px}
    <button class="acao" id="resw"><i style="background:linear-gradient(140deg,#3b82f6,#1d4ed8)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M7 14h2M11 14h2M15 14h2M7 17h2M11 17h2"/></svg></i><div><b>Relatório da semana</b><span>Imagem, texto para WhatsApp ou PDF</span></div></button>
    <button class="acao" id="tvb"><i style="background:linear-gradient(140deg,#7c3aed,#a855f7)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></i><div><b>Modo TV</b><span>Tela cheia que troca sozinha, para o gabinete</span></div></button>
    <button class="acao" id="aprb"><i style="background:linear-gradient(140deg,#0b2a6f,#1d5fe0)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18M4 4v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4M12 16v4M8 21l4-1 4 1"/><path d="m8 11 3-3 2 2 3-3"/></svg></i><div><b>Modo apresentação</b><span>Slides com os números, para reunião ou prestação de contas</span></div></button>
+   <button class="acao" id="clipb"><i style="background:linear-gradient(140deg,#f59f00,#e8590c)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2zm0 0a2 2 0 0 1-2-2v-9h4"/><path d="M10 6h6M10 10h6M10 14h6"/></svg></i><div><b>Clipping do dia (PDF)</b><span id="clipsub">Gerado sozinho todo dia às 7h</span></div></button>
   </div>
   <section class="card" id="relmesc"><div class="ch"><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>Relatório do mês (PDF)</h2></div>
     <p class="tabdesc" style="margin:0">Projetos que andaram, votações, presença, discursos, relatorias, emendas e pautas aproveitadas. No dia 1º, o do mês anterior é gerado sozinho e fica guardado na pasta <b>Relatórios</b> do programa.</p>
     <div class="relmes"><select id="relmsel" aria-label="Mês do relatório"></select><button class="pri" id="relmb" style="background:var(--navy);color:#fff;border-color:var(--navy)">Abrir PDF</button></div></section>
   <section class="card" id="comp"><div class="ch"><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-8M21 20H3"/></svg>Comparativo</h2><small>últimos 30 dias</small></div><div id="compb"></div></section>
   <section class="card" id="emendas"><div class="ch"><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>Emendas parlamentares</h2><small id="emsub">Portal da Transparência</small></div><div id="emb"></div></section>
+  <section class="card" id="basec"><div class="ch"><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Quem mais aparece na base</h2><small id="basesub">notícias das cidades da base · 30 dias</small></div><div id="baseb"></div></section>
   <div class="grid2">
    <section class="pn" id="desemp">
     <div class="ph"><h2>Desempenho</h2><div class="segm" role="group" aria-label="Período do desempenho" style="margin:0"><button data-dp="d7" aria-pressed="true">7 dias</button><button data-dp="d30" aria-pressed="false">30 dias</button></div></div>
@@ -681,11 +736,12 @@ body{background:var(--bg);padding-bottom:110px}
     <div class="kpis" id="kpis"></div>
     <div class="chart" id="chart" aria-label="Pautas boas e comentadas por dia, últimos 14 dias"></div>
     <div class="leg"><span><i style="background:light-dark(#ffe3e3,#3a1d20)"></i>Pautas boas</span><span><i style="background:#2b8a3e"></i>Comentadas</span></div>
+    <div class="mt" id="metab"></div>
    </section>
    <section class="pn" id="plenario">
     <div class="ph"><h2>No plenário</h2><small>últimos 30 dias</small></div>
     <div class="part" id="part"></div>
-    <div class="segm" role="group" aria-label="Votações ou discursos"><button data-m="votos" aria-pressed="true">Votações</button><button data-m="disc" aria-pressed="false">Discursos</button></div>
+    <div class="segm" role="group" aria-label="Votações ou discursos"><button data-m="votos" aria-pressed="true">Votações</button><button data-m="disc" aria-pressed="false">Discursos</button><button data-m="tema" aria-pressed="false">Por tema</button></div>
     <div id="plen"></div>
    </section>
   </div>
@@ -707,6 +763,7 @@ body{background:var(--bg);padding-bottom:110px}
    <button class="acao" id="refresh"><i style="background:linear-gradient(140deg,#0ca678,#20c997)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg></i><div><b>Atualizar agora</b><span>Busca projetos, votações e notícias neste momento</span></div></button>
    <button class="acao" id="procb"><i style="background:linear-gradient(140deg,#7c3aed,#a855f7)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/></svg></i><div><b>Procurar atualização</b><span id="ver">Versão</span></div></button>
    <button class="acao" id="senb"><i style="background:linear-gradient(140deg,#334155,#0f172a)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></i><div><b>Senha do painel</b><span id="sensub">Pedir senha para abrir o painel</span></div></button>
+   <button class="acao" id="bkb"><i style="background:linear-gradient(140deg,#0891b2,#155e75)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg></i><div><b>Backups</b><span id="bksub">Cópia automática todo dia</span></div></button>
   </div>
  </section>
 </main>
@@ -726,7 +783,7 @@ body{background:var(--bg);padding-bottom:110px}
 </dialog>
 <dialog id="txt" aria-labelledby="txtt">
  <div class="dh"><h2 id="txtt">Texto pronto</h2><button class="ghost" id="txtx" aria-label="Fechar">Fechar</button></div>
- <div class="db"><p class="hint" id="txtn"></p><div class="segs"><div class="seg" id="txtdep" role="group" aria-label="Quem fala"></div><div class="seg" id="txttom" role="group" aria-label="Formato"><button data-tom="post" aria-pressed="true">Post</button><button data-tom="nota" aria-pressed="false">Nota curta</button><button data-tom="video" aria-pressed="false">Fala em vídeo</button></div></div>
+ <div class="db"><p class="hint" id="txtn"></p><div class="segs"><div class="seg" id="txtdep" role="group" aria-label="Quem fala"></div><div class="seg" id="txttom" role="group" aria-label="Formato"><button data-tom="post" aria-pressed="true">Post</button><button data-tom="nota" aria-pressed="false">Nota curta</button><button data-tom="video" aria-pressed="false">Fala em vídeo</button><button data-tom="resposta" aria-pressed="false">Resposta</button></div></div>
  <textarea id="txta" aria-label="Texto"></textarea><small style="color:var(--mut)">É um rascunho: ajuste o texto antes de publicar.</small></div>
  <div class="df"><button class="ghost" id="txti">📸 Card para Instagram</button><button class="ghost" id="txtr">Outra versão</button><button class="ghost" id="txtc">Copiar</button><a class="btnl" id="txtw" target="_blank" rel="noopener">Mandar no WhatsApp</a></div>
 </dialog>
@@ -746,6 +803,11 @@ body{background:var(--bg);padding-bottom:110px}
    <div><label class="flbl" for="tddp">Mandato</label><select class="fi" id="tddp"></select></div>
   </div><small style="color:var(--mut);display:block;margin-top:8px">Um dia antes do prazo chega um aviso.</small></div>
  <div class="df"><button class="ghost" id="tardc">Cancelar</button><button class="pri" id="tards">Salvar tarefa</button></div>
+</dialog>
+<dialog id="bkd" aria-labelledby="bkdt" style="width:min(560px,calc(100vw - 24px))">
+ <div class="dh"><h2 id="bkdt">Backups</h2><button class="ghost" id="bkdx" aria-label="Fechar">Fechar</button></div>
+ <div class="db"><p class="hint">Todo dia o programa guarda uma cópia das configurações, anotações, tarefas e do arquivo de notícias na pasta <b>Backups</b> (ficam as últimas 14). Para levar a outro computador, baixe um backup e coloque na pasta Backups de lá.</p><div id="bkl"></div></div>
+ <div class="df"><button class="pri" id="bknow">Fazer backup agora</button></div>
 </dialog>
 <dialog id="send" aria-labelledby="sendt" style="width:min(460px,calc(100vw - 24px))">
  <div class="dh"><h2 id="sendt">Senha do painel</h2><button class="ghost" id="sendx" aria-label="Fechar">Fechar</button></div>
@@ -781,8 +843,9 @@ const ICON={
  relatorio:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>',
  tarefa:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>',
  data:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 21V7"/></svg>',
+ crise:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>',
  parado:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'};
-const TIPO={andou:"linear-gradient(140deg,#ff6b6b,#f03e3e)",noticia:"linear-gradient(140deg,#ffc078,#f59f00)",novo:"linear-gradient(140deg,#748ffc,#4263eb)",agenda:"linear-gradient(140deg,#38d9a9,#0ca678)",voto:"linear-gradient(140deg,#b197fc,#7048e8)",relatoria:"linear-gradient(140deg,#22d3ee,#0e7490)",emenda:"linear-gradient(140deg,#4ade80,#15803d)",relatorio:"linear-gradient(140deg,#3b5bdb,#0b2a6f)",tarefa:"linear-gradient(140deg,#e64980,#c2255c)",data:"linear-gradient(140deg,#ffa94d,#f76707)",parado:"linear-gradient(140deg,#868e96,#495057)"};
+const TIPO={andou:"linear-gradient(140deg,#ff6b6b,#f03e3e)",noticia:"linear-gradient(140deg,#ffc078,#f59f00)",novo:"linear-gradient(140deg,#748ffc,#4263eb)",agenda:"linear-gradient(140deg,#38d9a9,#0ca678)",voto:"linear-gradient(140deg,#b197fc,#7048e8)",relatoria:"linear-gradient(140deg,#22d3ee,#0e7490)",emenda:"linear-gradient(140deg,#4ade80,#15803d)",relatorio:"linear-gradient(140deg,#3b5bdb,#0b2a6f)",tarefa:"linear-gradient(140deg,#e64980,#c2255c)",data:"linear-gradient(140deg,#ffa94d,#f76707)",parado:"linear-gradient(140deg,#868e96,#495057)",crise:"linear-gradient(140deg,#fa5252,#c92a2a)"};
 const WA='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.4-.3z"/></svg>';
 
 /* ---------- dados de exemplo (usados só quando o programa não está rodando) ---------- */
@@ -908,6 +971,23 @@ const DEMO={demo:true,deputados:[{nome:"Baleia Rossi",partido:"MDB",uf:"SP",tema
   DEMO.anotacoes=A||{"Baleia Rossi|PL 1111/2025":[{id:"n1",texto:"Relator sinalizou parecer favorável. Pedir inclusão na pauta da CFT.",autor:"Ana",quando:h(26)}],"Marussa Boldrin|PL 2222/2025":[{id:"n2",texto:"Audiência pública marcada com a Contag e a CNA.",autor:"Rafaela",quando:h(50)}]};
   DEMO.tem_senha=false;
  }
+ {const dd=(n)=>{const x=new Date();x.setDate(x.getDate()+n);return loc(x).slice(0,10)};
+  DEMO.ranking.push({chave:"dcr",titulo:"Baleia Rossi é criticado por aliados após adiamento de votação",fontes:["Estadão","Metrópoles"],data:h(1.3),link:"#",delicada:false,canais:["imprensa"],assuntos:["Congresso"],tendencia:"subindo",cobertura:3,crise:["Baleia Rossi"],
+   deputados:{"Baleia Rossi":{nota:46,motivos:["cita Baleia Rossi"],projetos:[],cita:true},"Marussa Boldrin":{nota:14,motivos:["em alta, fora dos temas"],projetos:[],cita:false}},serie:[]});
+  DEMO.crises=[{deputado:"Baleia Rossi",chave:"dcr",titulo:"Baleia Rossi é criticado por aliados após adiamento de votação",link:"#",fontes:["Estadão","Metrópoles"],palavras:["criticad"],quando:h(1.2),cobertura:3}];
+  DEMO.notificacoes.unshift({id:"a8",tipo:"crise",deputado:"Baleia Rossi",titulo:"Possível crise: Baleia Rossi é criticado por aliados após adiamento de votação",texto:"Notícia com tom negativo citando Baleia Rossi (criticad) · Estadão, Metrópoles.",link:"#",quando:h(1.2),lida:false});
+  DEMO.outras={"Baleia Rossi":[{id:9105,tipo:"REQ",identificacao:"REQ 1203/2026",ementa:"Requer a realização de audiência pública para debater a desoneração da cesta básica.",link:"#"},{id:9104,tipo:"INC",identificacao:"INC 455/2026",ementa:"Sugere ao Ministério da Saúde a ampliação do número de UBS em Jaú (SP).",link:"#"},{id:9101,tipo:"RIC",identificacao:"RIC 310/2026",ementa:"Solicita ao Ministério da Fazenda informações sobre o impacto da reforma tributária nos alimentos.",link:"#"},{id:9098,tipo:"REQ",identificacao:"REQ 1150/2026",ementa:"Requer urgência para o PL 1111/2025.",link:"#"}],
+   "Marussa Boldrin":[{id:9103,tipo:"REQ",identificacao:"REQ 1199/2026",ementa:"Requer audiência pública sobre crédito rural para pequenas produtoras.",link:"#"},{id:9102,tipo:"INC",identificacao:"INC 449/2026",ementa:"Sugere ao Ministério da Educação a construção de creches em Rio Verde (GO).",link:"#"},{id:9097,tipo:"INC",identificacao:"INC 430/2026",ementa:"Sugere ao Ministério da Agricultura a recuperação de estradas vicinais em Jataí (GO).",link:"#"}]};
+  const it=(pr,ds,vo,hh)=>({proposicao:pr,descricao:ds,voto:vo,data:h(hh),link:"#"});
+  DEMO.votos_tema={"Baleia Rossi":[{tema:"Economia",n:7,sim:5,nao:2,outros:0,ausente:0,com_partido:6,base_partido:7,itens:[it("PEC 5555/2023","Aprovado em 1º turno o texto-base da reforma","Sim",3),it("PL 8888/2025","Destaque que retirava a isenção da cesta básica","Não",52)]},
+    {tema:"Agro",n:4,sim:4,nao:0,outros:0,ausente:0,com_partido:4,base_partido:4,itens:[it("MPV 1300/2026","Medida provisória do crédito agrícola","Sim",80)]},{tema:"Saúde",n:3,sim:2,nao:0,outros:0,ausente:1,com_partido:2,base_partido:2,itens:[]},{tema:"Outros temas",n:4,sim:2,nao:1,outros:1,ausente:0,com_partido:3,base_partido:3,itens:[]}],
+   "Marussa Boldrin":[{tema:"Agro",n:5,sim:5,nao:0,outros:0,ausente:0,com_partido:5,base_partido:5,itens:[it("MPV 1300/2026","Medida provisória do crédito agrícola","Sim",80)]},{tema:"Economia",n:7,sim:4,nao:2,outros:0,ausente:1,com_partido:5,base_partido:6,itens:[]},{tema:"Educação",n:2,sim:2,nao:0,outros:0,ausente:0,com_partido:2,base_partido:2,itens:[]},{tema:"Outros temas",n:4,sim:1,nao:1,outros:0,ausente:2,com_partido:2,base_partido:2,itens:[]}]};
+  DEMO.base_quem={noticias:23,lista:[{nome:"Baleia Rossi",n:9,cidades:["Jaú","Ribeirão Preto"],eu:true,titulo:"Prefeitura de Jaú inaugura nova UBS com recursos federais",link:"#"},{nome:"Fulano de Tal (PX-SP)",n:7,cidades:["Ribeirão Preto","Jaú"],eu:false,titulo:"Fulano de Tal visita obras do hospital regional",link:"#"},
+   {nome:"Marussa Boldrin",n:6,cidades:["Rio Verde","Jataí"],eu:true,titulo:"Marussa Boldrin visita cooperativa em Rio Verde",link:"#"},{nome:"Beltrana Souza (PY-GO)",n:4,cidades:["Rio Verde"],eu:false,titulo:"Beltrana Souza anuncia emenda para Rio Verde",link:"#"},{nome:"Sicrano Lima (PZ-SP)",n:2,cidades:["Jaú"],eu:false,titulo:"Sicrano Lima participa de evento em Jaú",link:"#"}]};
+  DEMO.metas={metas:{comentadas_semana:15,aproveitamento:60,horas:4,por_pessoa:4},comentadas:13,boas:20,aproveitamento:65,horas:2.6,pessoas:[{nome:"Ana",comentadas:6},{nome:"Rafaela",comentadas:4},{nome:"João",comentadas:3}]};
+  DEMO.backups=[{nome:"backup-"+dd(0)+"-0700.zip",tamanho:183000,quando:dd(0)+"T07:00:12",automatico:true},{nome:"backup-"+dd(-1)+"-0702.zip",tamanho:179000,quando:dd(-1)+"T07:02:40",automatico:true},{nome:"manual-"+dd(-3)+"-1530.zip",tamanho:170000,quando:dd(-3)+"T15:30:05",automatico:false}];
+  DEMO.clipping_hoje=dd(0);
+ }
  try{DEMO.marcas=JSON.parse(localStorage.getItem("monitor-marcas")||"{}")}catch(e){DEMO.marcas={}}
 }
 let ocultas=false,cfgAtual=null;
@@ -1030,7 +1110,7 @@ function qnews(){const q=$("q").value.trim().toLowerCase(),nomes=meus();if(!q){$
 let vista="inicio";
 function ir(v){vista=v;document.querySelectorAll(".view").forEach(s=>s.hidden=s.dataset.view!==v);
  document.querySelectorAll("#tabbar button").forEach(b=>{if(b.dataset.ir===v)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
- window.scrollTo({top:0,behavior:"smooth"});if(v==="pesquisar")setTimeout(()=>$("q").focus({preventScroll:true}),300)}
+ window.scrollTo({top:0,behavior:"smooth"});if(v==="pesquisar"){historico();setTimeout(()=>$("q").focus({preventScroll:true}),300)}}
 const tagsDe=(r,nomes)=>{const t=[];if(respDe(r))t.push(`<span class="tag rp">👤 Com ${esc(respDe(r))}</span>`);
  const bs=[...new Set(nomes.flatMap(n=>(r.deputados[n]?.motivos||[]).filter(m=>m.startsWith("base: ")).flatMap(m=>m.slice(6).split(", "))))];if(bs.length)t.push(`<span class="tag bs">📍 Base: ${esc(bs.join(", "))}</span>`);
  if(marca(r)==="comentado")t.push('<span class="tag ck">✓ Comentado</span>');else if(marca(r)==="ignorar")t.push('<span class="tag ig">Ignorada</span>');
@@ -1125,7 +1205,7 @@ function prjs(forcar){
  document.querySelectorAll("#prjs details").forEach(d=>{if(abertos.has((d.className||"")+"|"+d.dataset.k))d.open=true});
  $("pmore").hidden=P.length<=lim;
 }
-const VERSAO_TELA="2.10.0";
+const VERSAO_TELA="2.11.0";
 function tema(t){const r=document.documentElement;if(t==="light"||t==="dark")r.dataset.theme=t;else delete r.dataset.theme;
  try{localStorage.setItem("monitor-tema",t)}catch(e){}
  const at=r.dataset.theme||"auto";document.querySelectorAll("#thm button,#temaopc button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===at))}
@@ -1147,6 +1227,7 @@ function plenario(){const nomes=meus(),P=D.participacao||{};
   $("plen").innerHTML=V.length?V.map(v=>`<div class="vt"><div class="ds">${v.link?`<a href="${esc(v.link)}" target="_blank" rel="noopener">`:""}${v.proposicao?esc(v.proposicao)+" · ":""}${esc(v.descricao)}${v.link?"</a>":""}</div><div class="mt">${fmt(v.data)}${v.aprovacao===1?" · aprovada":v.aprovacao===0?" · rejeitada":""}</div>
    <div class="vts">${nomes.map(n=>`<span class="vto">${mini(n,"width:22px;height:22px;font-size:9px")}${esc(n.split(" ")[0])}<span class="v" style="background:${COR_VOTO[v.votos[n]]||"#868e96"}">${esc(v.votos[n]||"—")}</span></span>`).join("")}</div></div>`).join("")
    :'<p class="empty">Nenhuma votação nominal no plenário nos últimos 30 dias. Votações simbólicas não registram voto de cada deputado.</p>'}
+ else if(modoPlen==="tema"){$("plen").innerHTML=votosTema(nomes)}
  else{const Dc=(D.discursos||[]).filter(d=>nomes.includes(d.deputado)).slice(0,8);
   $("plen").innerHTML=Dc.length?Dc.map(d=>`<div class="dsc"><div class="who" style="display:flex;align-items:center;gap:8px;font-weight:700">${mini(d.deputado)}${esc(d.deputado)} <span style="color:var(--mut);font-weight:500">· ${fmt(d.data)}</span></div>
    <div style="font-size:13px;color:var(--mut);margin-top:2px">${esc(d.fase||d.tipo)}${d.link?` · <a href="${esc(d.link)}" target="_blank" rel="noopener">ler discurso</a>`:""}</div><p>${esc(d.sumario)}</p>${(d.frases||[]).length?`<div class="frs"><b>💬 Frases para usar nas redes</b>${d.frases.map(f=>`<div><q>${esc(f)}</q><button class="ab" data-cp="${esc(f)}">Copiar</button></div>`).join("")}</div>`:""}</div>`).join("")
@@ -1226,10 +1307,80 @@ function gerarTexto(r,n,tom,v){const d=D.deputados.find(x=>x.nome===n)||{},t=r.d
  const abre=sobrio?"":["📢 ","👀 ","📌 "][v%3];
  const fecha=sobrio?"":["Conte comigo!","Vamos juntos!","Sigo à disposição para ouvir vocês."][v%3];
  const tags=[tema&&hashtag(tema),base&&hashtag(base),hashtag(n)].filter(Boolean).join(" ");
+ if(tom==="resposta"){return `*Nota de esclarecimento*\n\nSobre a notícia “${sobre}”, ${ela?"a deputada federal":"o deputado federal"} ${n}${sigla?" ("+sigla+")":""} esclarece:\n\n[Escreva aqui os fatos, com datas e números, de forma direta.]\n\n${pn} reafirma o compromisso com a transparência e com um trabalho sério em Brasília, e ${ela?"a":"o"} gabinete segue à disposição para prestar qualquer informação.\n\nAssessoria de imprensa · ${ela?"Deputada":"Deputado"} Federal ${n}`}
  if(tom==="nota"){const autor=(ela?"A deputada federal ":"O deputado federal ")+n+(sigla?" ("+sigla+")":"");
   return `*${autor} comenta: ${sobre}*\n\n“${gancho} ${posicao}”\n\n${pj?(ela?"A deputada":"O deputado")+" acompanha o "+nomePj+" na Câmara dos Deputados.":(ela?"A deputada":"O deputado")+" segue acompanhando o tema em Brasília."}${/^https?:/.test(r.link)?"\n\n"+r.link:""}`}
  if(tom==="video"){return `🎬 Roteiro de vídeo (cerca de 30 segundos)\n\nAbertura:\n${["Oi, pessoal! Aqui é ","Fala, pessoal! ","Olá! Aqui é "][v%3]}${ela?"a":"o"} ${pn}.\n\nMensagem:\nVocês devem ter visto a notícia: “${sobre}”. ${gancho} ${posicao}\n\nFechamento:\n${fecha||"Obrigad"+(ela?"a":"o")+"."} Me conta nos comentários o que você pensa sobre isso.`}
  return `${abre}${sobre}.\n\n${gancho}\n\n${posicao}${fecha?"\n\n"+fecha:""}\n\n${tags}`}
+
+
+/* ---------- 2.11: alerta de crise ---------- */
+const criOk=()=>{try{return JSON.parse(localStorage.getItem("monitor-crise-ok")||"[]")}catch(e){return[]}};
+function crises(){const nomes=meus(),ok=criOk(),C=(D.crises||[]).filter(c=>nomes.includes(c.deputado)&&!ok.includes(c.deputado+"|"+c.chave));
+ $("crisec").hidden=!C.length;if(!C.length)return;
+ $("crib").innerHTML=C.slice(0,5).map(c=>`<div class="cri"><div><b><a href="${esc(c.link)}" target="_blank" rel="noopener">${esc(c.titulo)}</a></b><small>${esc(c.deputado)} · ${esc((c.fontes||[]).join(", "))} · há ${ago(c.quando)}${c.cobertura>1?" · "+c.cobertura+" veículos":""}${(c.palavras||[]).length?" · termos: "+esc(c.palavras.join(", ")):""}</small></div>
+  <div class="nacts">${D.ranking.some(r=>r.chave===c.chave)?`<button class="ab" data-crt="${esc(c.chave)}" data-dep="${esc(c.deputado)}">✍️ Nota de resposta</button>`:""}<button class="ab ok" data-crok="${esc(c.deputado+"|"+c.chave)}">Resolvido</button></div></div>`).join("")}
+
+/* ---------- 2.11: arquivo de notícias (90 dias) ---------- */
+let histLim=15,histT=null,histRes=null,histDep=null;
+const HIST_DEMO=[["Baleia Rossi participa de debate sobre o novo arcabouço fiscal","Valor",9,58,["Baleia Rossi"],"comentado"],["Marussa Boldrin visita cooperativa em Rio Verde","O Popular",14,66,["Marussa Boldrin"],""],
+ ["Câmara aprova urgência para projeto da merenda escolar","Agência Câmara",21,61,[],"comentado"],["Jataí recebe recursos para nova escola técnica","Diário de Jataí",33,49,[],""],["Reforma tributária: Senado define calendário","Folha",47,55,[],""],["Preço do diesel pressiona produtores de grãos","CNN Brasil",62,44,[],"ignorar"]];
+function histDemo(q,f,d,dp){const nq=normN(q).split(" ").filter(w=>w.length>=2);
+ const L=[...D.ranking.map(r=>({titulo:r.titulo,link:r.link,fontes:r.fontes,data:r.data,notas:Object.fromEntries(Object.entries(r.deputados).map(([k,t])=>[k,t.nota])),cita:Object.entries(r.deputados).filter(([k,t])=>t.cita).map(([k])=>k),projetos:[...new Set(Object.values(r.deputados).flatMap(t=>(t.projetos||[]).map(p=>p.identificacao)))],base:[...new Set(Object.values(r.deputados).flatMap(t=>t.base||(t.motivos||[]).filter(m=>m.startsWith("base: ")).map(m=>m.slice(6))))],acao:marca(r),crise:!!(D.crises||[]).some(c=>c.chave===r.chave)})),
+  ...HIST_DEMO.map(([t,fo,dd,n,ci,ac])=>({titulo:t,link:"#",fontes:[fo],data:loc(new Date(Date.now()-dd*864e5)),notas:{"Baleia Rossi":ci.includes("Marussa Boldrin")?30:n,"Marussa Boldrin":ci.includes("Baleia Rossi")?28:n-6},cita:ci,projetos:[],base:/Rio Verde|Jataí/.test(t)?[t.match(/Rio Verde|Jataí/)[0]]:[],acao:ac}))];
+ const R=L.filter(v=>dias(v.data)<=+d&&(!nq.length||nq.every(w=>normN(v.titulo+" "+v.fontes.join(" ")+" "+v.projetos.join(" ")).includes(w)))&&(!dp||v.notas[dp]!=null)
+  &&(f!=="cita"||(dp?v.cita.includes(dp):v.cita.length))&&(f!=="projeto"||v.projetos.length)&&(f!=="base"||v.base.length)&&(f!=="comentado"||v.acao==="comentado")&&(f!=="crise"||v.crise))
+  .sort((a,b)=>String(b.data).localeCompare(String(a.data)));return {total:R.length,itens:R,guardadas:L.length}}
+function historico(){clearTimeout(histT);histT=setTimeout(buscarHist,350)}
+async function buscarHist(){const q=$("q").value.trim(),f=$("hfil").value,d=$("hdias").value,dp=dep==="Todos"?"":dep;histDep=dep;
+ if(D.demo)histRes=histDemo(q,f,d,dp);
+ else{try{const r=await fetch(`api/historico?q=${encodeURIComponent(q)}&filtro=${f}&dias=${d}&dep=${encodeURIComponent(dp)}`,{cache:"no-store"});if(r.status===401){location.reload();return}histRes=await r.json()}catch(e){histRes={total:0,itens:[],erro:1}}}
+ renderHist()}
+function renderHist(){const R=histRes;if(!R)return;
+ $("histn").textContent=`${R.total} notícia${R.total===1?"":"s"}${R.guardadas?" · "+R.guardadas+" guardadas":""}`;
+ $("histb").innerHTML=R.itens.length?R.itens.slice(0,histLim).map(v=>{const n=Math.max(0,...Object.values(v.notas||{}));
+  return `<div class="hst"><span class="sc" style="background:${lvl(n)}">${n}</span><div><a href="${esc(v.link)}" target="_blank" rel="noopener">${esc(v.titulo)}</a><small>${fmt(v.data||v.primeira)} · ${esc((v.fontes||[]).join(", "))}${(v.cita||[]).length?" · cita "+esc(v.cita.map(x=>x.split(" ")[0]).join(" e ")):""}${(v.projetos||[]).length?" · "+esc(v.projetos.join(", ")):""}${(v.base||[]).length?" · base: "+esc(v.base.join(", ")):""}${v.acao==="comentado"?" · ✓ comentada":v.acao==="ignorar"?" · ignorada":""}${v.crise?" · ⚠️ crise":""}</small></div></div>`}).join("")
+  :`<p class="empty">${R.erro?"Não foi possível buscar agora.":"Nada encontrado nesse período."}</p>`;
+ $("hmore").hidden=R.itens.length<=histLim}
+
+/* ---------- 2.11: requerimentos e indicações ---------- */
+let outTipo="",outLim=12;
+const TPO={REQ:["Requerimento","#1d4ed8"],INC:["Indicação","#0ca678"],RIC:["Pedido de informação","#e8590c"]},TPL={REQ:["requerimento","requerimentos"],INC:["indicação","indicações"],RIC:["pedido de informação","pedidos de informação"]};
+function outras(){const nomes=meus(),O=D.outras||{},q=normN($("q").value);
+ document.querySelectorAll("#outseg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.o===outTipo));
+ const kp=`<div class="okp">${nomes.map(n=>{const L=O[n]||[];return `<div style="${cv(n)}"><span style="display:flex;align-items:center;gap:6px;font-weight:700">${mini(n,"width:20px;height:20px;font-size:8px")}${esc(n.split(" ")[0])}</span>${Object.keys(TPO).map(t=>{const q=L.filter(x=>x.tipo===t).length;return `<span style="margin-right:10px"><b style="display:inline;font-size:18px">${q}</b> ${TPL[t][q===1?0:1]}</span>`}).join("")}</div>`}).join("")}</div>`;
+ const L=nomes.flatMap(n=>(O[n]||[]).map(x=>({...x,deputado:n}))).filter(x=>(!outTipo||x.tipo===outTipo)&&(!q||normN(x.identificacao+" "+x.ementa).includes(q))).sort((a,b)=>(b.id||0)-(a.id||0));
+ $("outb").innerHTML=kp+(L.length?L.slice(0,outLim).map(x=>`<div class="ot"><span class="tp" style="background:${(TPO[x.tipo]||["","#868e96"])[1]}">${esc(x.tipo)}</span><div><a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.identificacao)}</a> <span style="color:var(--mut);font-size:13px">· ${esc(x.deputado.split(" ")[0])}</span><small>${esc(x.ementa)}</small></div></div>`).join("")+(L.length>outLim?`<button class="more ghost" id="outmore">Mostrar mais (${L.length-outLim})</button>`:"")
+  :'<p class="empty">Nenhum requerimento ou indicação encontrado. A lista é atualizada uma vez por dia.</p>')}
+
+/* ---------- 2.11: votos por tema ---------- */
+function votosTema(nomes){const V=D.votos_tema||{};
+ const blocos=nomes.map(n=>{const L=(V[n]||[]).filter(g=>g.n);if(!L.length)return"";return `<div style="${cv(n)};margin-top:8px">${nomes.length>1?`<div class="tmh">${mini(n,"width:22px;height:22px;font-size:9px")}${esc(n)}</div>`:""}${L.slice(0,8).map(g=>`<div class="vtm"><div class="hd"><span>${esc(g.tema)}</span><small>${g.n} votaç${g.n===1?"ão":"ões"}${g.base_partido?" · "+Math.round(100*g.com_partido/g.base_partido)+"% com o partido":""}</small></div>
+  <div class="stk" title="Sim ${g.sim} · Não ${g.nao} · Outros ${g.outros} · Não votou ${g.ausente}"><i style="width:${100*g.sim/g.n}%;background:#2b8a3e"></i><i style="width:${100*g.nao/g.n}%;background:#c92a2a"></i><i style="width:${100*g.outros/g.n}%;background:#e67700"></i><i style="width:${100*g.ausente/g.n}%;background:#adb5bd"></i></div>
+  <details><summary>Sim ${g.sim} · Não ${g.nao}${g.outros?" · Outros "+g.outros:""}${g.ausente?" · Não votou "+g.ausente:""}</summary><ul>${(g.itens||[]).map(i=>`<li>${fmt(i.data)} · <b style="color:${COR_VOTO[i.voto]||"#868e96"}">${esc(i.voto)}</b> · ${i.link?`<a href="${esc(i.link)}" target="_blank" rel="noopener">`:""}${esc((i.proposicao?i.proposicao+" · ":"")+String(i.descricao||"").slice(0,120))}${i.link?"</a>":""}</li>`).join("")}</ul></details></div>`).join("")}</div>`}).join("");
+ return blocos?`<div class="vleg"><span><i style="background:#2b8a3e"></i>Sim</span><span><i style="background:#c92a2a"></i>Não</span><span><i style="background:#e67700"></i>Outros</span><span><i style="background:#adb5bd"></i>Não votou</span></div>`+blocos
+  :'<p class="empty">Os votos aparecem por tema depois das primeiras votações nominais (últimos 60 dias).</p>'}
+
+/* ---------- 2.11: quem mais aparece na base ---------- */
+function baseQuem(){const B=D.base_quem;
+ if(!B||!(B.lista||[]).length){$("baseb").innerHTML=`<p class="empty">${D.deputados.some(d=>(d.cidades||[]).length)||D.demo?"Ainda sem notícias das cidades da base nos últimos 30 dias.":"Cadastre as cidades da base em Configurações. Aqui aparece quem mais é citado nas notícias dessas cidades."}</p>`;return}
+ $("basesub").textContent=B.noticias+" notícia"+(B.noticias===1?"":"s")+" das cidades da base · 30 dias";
+ $("baseb").innerHTML=B.lista.slice(0,10).map((x,i)=>`<div class="bq ${x.eu?"eu":""}"><span class="ps">${i+1}º</span><div><b>${esc(x.nome)}</b>${x.eu?' <span class="tag2">acompanhado</span>':""}<small>${esc((x.cidades||[]).join(", "))}${x.titulo?` · última: <a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.titulo.slice(0,80))}${x.titulo.length>80?"…":""}</a>`:""}</small></div><b class="n">${x.n}</b></div>`).join("")}
+
+/* ---------- 2.11: metas da equipe ---------- */
+function metas(){const M=D.metas;if(!M){$("metab").hidden=true;return}$("metab").hidden=false;const m=M.metas,c=ok=>ok?"#2b8a3e":"#f59f00";
+ const ln=(t,pct,txt,ok)=>`<div class="mtl"><span>${t}</span><div class="bar"><i style="width:${Math.max(2,Math.min(100,pct||0))}%;background:${c(ok)}"></i></div><b>${txt}${ok?" ✓":""}</b></div>`;
+ let h=`<h3>🎯 Metas da semana</h3>`;
+ if(m.comentadas_semana)h+=ln("Pautas comentadas",100*M.comentadas/m.comentadas_semana,`${M.comentadas} de ${m.comentadas_semana}`,M.comentadas>=m.comentadas_semana);
+ if(m.aproveitamento)h+=ln("Aproveitamento",M.aproveitamento==null?0:100*M.aproveitamento/m.aproveitamento,`${M.aproveitamento==null?"—":M.aproveitamento+"%"} de ${m.aproveitamento}%`,M.aproveitamento!=null&&M.aproveitamento>=m.aproveitamento);
+ if(m.horas)h+=ln("Tempo até comentar",M.horas==null?0:Math.min(100,100*m.horas/M.horas),`${M.horas==null?"—":String(M.horas).replace(".",",")+" h"} (meta ${m.horas} h)`,M.horas!=null&&M.horas<=m.horas);
+ if(m.por_pessoa&&(M.pessoas||[]).length)h+=`<h3 style="margin-top:10px">Por pessoa</h3>`+M.pessoas.map(p=>ln(esc(p.nome),100*p.comentadas/m.por_pessoa,`${p.comentadas} de ${m.por_pessoa}`,p.comentadas>=m.por_pessoa)).join("")+`<small style="color:var(--mut);font-size:12px">Conta as pautas com “Quem comenta?” marcadas como Comentado nos últimos 7 dias.</small>`;
+ $("metab").innerHTML=h}
+
+/* ---------- 2.11: backups ---------- */
+function bkSub(){const L=D.backups||[];$("bksub").textContent=L.length?"Último: "+fmt(L[0].quando)+" · "+L.length+" guardado"+(L.length>1?"s":""):"Cópia automática todo dia"}
+function renderBk(L){$("bkl").innerHTML=L.length?L.map(b=>`<div class="bk"><div><b>${fmt(b.quando)}</b><small>${b.automatico?"automático":b.nome.startsWith("antes")?"antes de restaurar":"feito na mão"} · ${Math.max(1,Math.round(b.tamanho/1024))} KB</small></div><a class="ab" href="api/backup?n=${encodeURIComponent(b.nome)}" data-bkd="1" download>Baixar</a><button class="ab" data-bkr="${esc(b.nome)}">Restaurar</button></div>`).join("")
+  :'<p class="empty">Nenhum backup ainda. O primeiro é feito na próxima verificação.</p>'}
 
 /* ---------- 2.10: painel do dia ---------- */
 const VISITA_ANT=(()=>{try{let a=sessionStorage.getItem("monitor-visita-ant");if(a===null){a=localStorage.getItem("monitor-visita")||"";sessionStorage.setItem("monitor-visita-ant",a)}return a}catch(e){return""}})();
@@ -1385,7 +1536,7 @@ function aprRender(){const S=aprSlides();aprI=(aprI+S.length)%S.length;const [t,
  $("aprd").innerHTML=S.map((_,i)=>`<i class="${i===aprI?"on":""}"></i>`).join("");fotosQuebradas();desenharMapas($("aprs"))}
 function aprAbrir(){aprI=0;$("apr").hidden=false;aprRender();try{document.documentElement.requestFullscreen?.()}catch(e){}}
 function aprFechar(){$("apr").hidden=true;try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}}
-function tudo(){atualizacao();painelDia();tarefas();datas();temas();senhaSub();intro();perfis();ativ();recentes();ultimas();qnews();frespOpts();comp();emendas();relmes();abas();feat();news();desemp();agenda();plenario();ntfs();prjs();fotosQuebradas();desenharMapas($("emb"));if(!$("tv").hidden)tvRender();if(!$("apr").hidden)aprRender()}
+function tudo(){atualizacao();crises();outras();baseQuem();metas();bkSub();$("clipsub").textContent=D.clipping_hoje===hojeISO()?"O de hoje já foi gerado · clique para abrir":"Gerado sozinho todo dia às 7h";if(vista==="pesquisar"&&histDep!==dep)historico();painelDia();tarefas();datas();temas();senhaSub();intro();perfis();ativ();recentes();ultimas();qnews();frespOpts();comp();emendas();relmes();abas();feat();news();desemp();agenda();plenario();ntfs();prjs();fotosQuebradas();desenharMapas($("emb"));if(!$("tv").hidden)tvRender();if(!$("apr").hidden)aprRender()}
 
 const minutos=t=>{const[a,b]=String(t||"0:0").split(":").map(Number);return a*60+b};
 function silencio(){const a=D?.alertas;if(!a?.silencio)return false;const d=new Date(),m=d.getHours()*60+d.getMinutes(),de=minutos(a.silencio_de),ate=minutos(a.silencio_ate);
@@ -1398,10 +1549,10 @@ function toast(n,alerta){const host=document.querySelector("dialog[open]")||docu
  const el=document.createElement("div");el.title="Clique para fechar";
  el.innerHTML=`<span class="ic" style="background:${TIPO[n.tipo]||TIPO.novo}">${ICON[n.tipo]||ICON.novo}</span><div><b>${esc(n.titulo)}</b><span class="tx">${esc([n.deputado,String(n.texto||"").slice(0,160)].filter(Boolean).join(" · "))}</span></div>`;
  el.onclick=()=>el.remove();$("toast").prepend(el);setTimeout(()=>el.remove(),12000);
- if(alerta&&!silencio())try{if("Notification"in window&&Notification.permission==="granted")new Notification(n.titulo,{body:n.deputado+" — "+String(n.texto).slice(0,180)})}catch(e){}}
+ if(alerta&&(!silencio()||n.tipo==="crise"))try{if("Notification"in window&&Notification.permission==="granted")new Notification(n.titulo,{body:n.deputado+" — "+String(n.texto).slice(0,180)})}catch(e){}}
 function avisarNovos(){
  let tocou=false;
- for(const n of D.notificacoes){if(!visto.has(n.id)){visto.add(n.id);if(!primeira&&!n.lida){toast(n,true);if(!tocou){som();tocou=true}}}}
+ for(const n of D.notificacoes){if(!visto.has(n.id)){visto.add(n.id);if(!primeira&&!n.lida){toast(n,true);if(!tocou||n.tipo==="crise"){som(n.tipo==="crise");tocou=true}}}}
  const nl=D.notificacoes.filter(n=>!n.lida).length;document.title=(nl?"("+nl+") ":"")+"Monitor de mandatos";primeira=false;
 }
 async function carregar(){
@@ -1415,7 +1566,7 @@ $("deps").addEventListener("click",e=>{const b=e.target.closest("button");if(b)e
 $("both").addEventListener("click",e=>{const b=e.target.closest("button");if(b){dep="Todos";lim=8;tudo()}});
 $("profiles").addEventListener("click",e=>{const cam=e.target.closest(".cam");if(cam){alvoFoto=cam.dataset.foto;$("fileIn").value="";$("fileIn").click();return}
  const b=e.target.closest(".act");if(b){escolher(b.dataset.d)}});
-$("q").addEventListener("input",()=>{lim=8;prjs();qnews()});
+$("q").addEventListener("input",()=>{lim=8;outLim=12;histLim=15;prjs();qnews();outras();historico()});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-ir]");if(b)ir(b.dataset.ir)});
 async function agir(b){
  const k=b.dataset.k,acao=b.dataset.act,r=D.ranking.find(x=>x.chave===k);if(!r)return;
@@ -1496,18 +1647,18 @@ async function abrirCfg(){
   <label for="t${i}">Temas e bandeiras</label><input id="t${i}" value="${esc(d.temas)}" placeholder="saúde, educação, agro"><small>Separe por vírgula.</small>
   <label for="c${i}">Cidades da base eleitoral</label><input id="c${i}" value="${esc(d.cidades||"")}" placeholder="${i?"Rio Verde, Jataí":"Jaú, Ribeirão Preto"}"><small>Notícias dessas cidades ganham pontos no termômetro e aparecem com o selo Base.</small>
   <label for="p${i}">Projetos com apelido ou palavras-chave (opcional)</label><textarea id="p${i}" placeholder="PL 1234/2023 ; Merenda ; merenda escolar, alimentação">${esc(d.projetos)}</textarea>
-  <small>Um por linha: número ; apelido ; palavras-chave. Também vale o link da página de um projeto de outra casa. Projetos que não são de autoria dele${fem(d.nome)?"a":""} também podem entrar aqui.</small></section>`).join("")+cfgExtras(C)+`<section class="cfgdep" style="--c1:#f59f00;--c2:#f76707"><h3>Datas importantes</h3><label for="cdat">Datas da base (uma por linha: dia/mês e o nome)</label><textarea id="cdat" placeholder="06/08 Aniversário de Jaú&#10;19/06 Aniversário de Ribeirão Preto&#10;05/08 Aniversário de Rio Verde">${esc(C.datas||"")}</textarea><small>As datas nacionais e as campanhas do mês (Outubro Rosa, Setembro Amarelo…) já vêm prontas. Três dias antes de cada data chega um aviso.</small></section><section class="cfgdep" style="--c1:#0ea5e9;--c2:#6366f1"><h3>Equipe</h3><label for="ceq">Nomes de quem comenta as pautas</label><input id="ceq" value="${esc(C.equipe||"")}" placeholder="Ana, Rafaela, João"><small>Separe por vírgula. Em cada notícia aparece “Quem comenta?” para dividir as pautas.</small></section>
+  <small>Um por linha: número ; apelido ; palavras-chave. Também vale o link da página de um projeto de outra casa. Projetos que não são de autoria dele${fem(d.nome)?"a":""} também podem entrar aqui.</small></section>`).join("")+cfgExtras(C)+`<section class="cfgdep" style="--c1:#2b8a3e;--c2:#94d82d"><h3>Metas da semana</h3><div class="mg"><div><label for="mcs">Pautas comentadas</label><input id="mcs" type="number" min="0" value="${esc(C.metas?.comentadas_semana??10)}"></div><div><label for="map">Aproveitamento (%)</label><input id="map" type="number" min="0" max="100" value="${esc(C.metas?.aproveitamento??60)}"></div><div><label for="mhr">Tempo até comentar (horas)</label><input id="mhr" type="number" min="0" value="${esc(C.metas?.horas??4)}"></div><div><label for="mpp">Por pessoa da equipe</label><input id="mpp" type="number" min="0" value="${esc(C.metas?.por_pessoa??3)}"></div></div><small>Aparecem em Relatórios → Desempenho. Deixe 0 para não usar uma meta.</small></section><section class="cfgdep" style="--c1:#f59f00;--c2:#f76707"><h3>Datas importantes</h3><label for="cdat">Datas da base (uma por linha: dia/mês e o nome)</label><textarea id="cdat" placeholder="06/08 Aniversário de Jaú&#10;19/06 Aniversário de Ribeirão Preto&#10;05/08 Aniversário de Rio Verde">${esc(C.datas||"")}</textarea><small>As datas nacionais e as campanhas do mês (Outubro Rosa, Setembro Amarelo…) já vêm prontas. Três dias antes de cada data chega um aviso.</small></section><section class="cfgdep" style="--c1:#0ea5e9;--c2:#6366f1"><h3>Equipe</h3><label for="ceq">Nomes de quem comenta as pautas</label><input id="ceq" value="${esc(C.equipe||"")}" placeholder="Ana, Rafaela, João"><small>Separe por vírgula. Em cada notícia aparece “Quem comenta?” para dividir as pautas.</small></section>
   <section class="cfgdep" style="--c1:#16a34a;--c2:#84cc16"><h3>Emendas (Portal da Transparência)</h3><label for="ctr">Chave da API</label><input id="ctr" value="${esc(C.transparencia_chave||"")}" placeholder="cole aqui a chave que chegou por e-mail" autocomplete="off">
   <small>Gratuita: cadastre um e-mail em <a href="https://portaldatransparencia.gov.br/api-de-dados/cadastrar-email" target="_blank" rel="noopener">portaldatransparencia.gov.br/api-de-dados/cadastrar-email</a> e cole a chave aqui.</small></section>`;
  cfgAtual=C;corrs();fotosQuebradas();$("cfg").showModal();
 }
 async function salvarCfg(){
  const deps=cfgAtual.deputados.map((_,i)=>({temas:$("t"+i).value,cidades:$("c"+i).value,projetos:$("p"+i).value}));
- const equipe=$("ceq").value,transparencia_chave=$("ctr").value,datasTxt=$("cdat").value;
+ const equipe=$("ceq").value,transparencia_chave=$("ctr").value,datasTxt=$("cdat").value,metasCfg={comentadas_semana:+$("mcs").value||0,aproveitamento:+$("map").value||0,horas:+$("mhr").value||0,por_pessoa:+$("mpp").value||0};
  const alertas={som:$("asom").checked,silencio:$("asil").checked,silencio_de:$("ade").value||"22:00",silencio_ate:$("aate").value||"07:00"};
- if(D.demo){D.alertas=alertas;D.sem_relacao=cfgAtual.sem_relacao;D.equipe=equipe.split(",").map(x=>x.trim()).filter(Boolean);deps.forEach((d,i)=>{if(D.deputados[i]){D.deputados[i].temas=d.temas.split(",").map(x=>x.trim()).filter(Boolean);D.deputados[i].cidades=d.cidades.split(",").map(x=>x.trim()).filter(Boolean)}});$("cfg").close();tudo();toast({tipo:"novo",titulo:"Configurações salvas",deputado:"Exemplo",texto:"No computador instalado, o monitor refaz a verificação com os novos temas."});return}
+ if(D.demo){D.metas&&(D.metas.metas=metasCfg);D.alertas=alertas;D.sem_relacao=cfgAtual.sem_relacao;D.equipe=equipe.split(",").map(x=>x.trim()).filter(Boolean);deps.forEach((d,i)=>{if(D.deputados[i]){D.deputados[i].temas=d.temas.split(",").map(x=>x.trim()).filter(Boolean);D.deputados[i].cidades=d.cidades.split(",").map(x=>x.trim()).filter(Boolean)}});$("cfg").close();tudo();toast({tipo:"novo",titulo:"Configurações salvas",deputado:"Exemplo",texto:"No computador instalado, o monitor refaz a verificação com os novos temas."});return}
  $("cfgs").disabled=true;$("cfgs").textContent="Salvando…";
- try{const r=await (await fetch("api/config",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({deputados:deps,alertas,sem_relacao:cfgAtual.sem_relacao,equipe,transparencia_chave,datas:datasTxt})})).json();
+ try{const r=await (await fetch("api/config",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({deputados:deps,alertas,sem_relacao:cfgAtual.sem_relacao,equipe,transparencia_chave,datas:datasTxt,metas:metasCfg})})).json();
   D.alertas=alertas;$("cfg").close();toast(r.ok?{tipo:"novo",titulo:"Configurações salvas",deputado:"Monitor",texto:"Verificando de novo com os novos temas e projetos."}:{tipo:"andou",titulo:"Salvo, mas alguns projetos não foram encontrados",deputado:"Monitor",texto:r.erros.join(" · ")});
   D.rodando=true;tudo()}
  catch(e){toast({tipo:"andou",titulo:"Não foi possível salvar",deputado:"Monitor",texto:"O monitor está ligado? Tente de novo."})}
@@ -1640,6 +1791,21 @@ $("sendrm").onclick=()=>{if(confirm("Tirar a senha do painel?"))salvarSenha(true
 $("sendsair").onclick=async()=>{try{await fetch("api/sair",{method:"POST"})}catch(e){}location.reload()};
 $("aprb").onclick=aprAbrir;$("aprx").onclick=aprFechar;$("aprn").onclick=()=>{aprI++;aprRender()};$("aprp").onclick=()=>{aprI--;aprRender()};
 document.addEventListener("keydown",e=>{if($("apr").hidden)return;if(e.key==="Escape")aprFechar();else if(e.key==="ArrowRight"||e.key===" "){e.preventDefault();aprI++;aprRender()}else if(e.key==="ArrowLeft"){aprI--;aprRender()}});
+$("crib").addEventListener("click",e=>{const t=e.target.closest("[data-crt]");if(t){abrirTexto(t.dataset.crt);txtDep=t.dataset.dep;txtTom="resposta";renderTexto();return}
+ const o=e.target.closest("[data-crok]");if(o){const L=criOk();L.push(o.dataset.crok);try{localStorage.setItem("monitor-crise-ok",JSON.stringify(L.slice(-100)))}catch(x){}crises()}});
+$("icsb").onclick=()=>{if(D.demo){toast({tipo:"novo",titulo:"Exemplo",deputado:"Agenda",texto:"No computador instalado, baixa um arquivo .ics com a pauta, reuniões, relatorias, prazos das tarefas e datas importantes. É só abrir para colocar no Google Agenda, Outlook ou celular."});return}location.href="api/agenda.ics"};
+$("clipb").onclick=()=>{if(D.demo){toast({tipo:"relatorio",titulo:"Exemplo",deputado:"Clipping",texto:"No computador instalado, abre o PDF com as notícias das últimas 24 horas sobre os dois. Todo dia às 7h ele é gerado sozinho."});return}window.open(D.clipping_hoje===hojeISO()?"api/clipping?d="+hojeISO():"api/clipping-agora","_blank")};
+$("hfil").onchange=$("hdias").onchange=()=>{histLim=15;buscarHist()};$("hmore").onclick=()=>{histLim+=20;renderHist()};
+$("outseg").addEventListener("click",e=>{const b=e.target.closest("button");if(b){outTipo=b.dataset.o;outLim=12;outras()}});
+$("outb").addEventListener("click",e=>{if(e.target.id==="outmore"){outLim+=20;outras()}});
+$("bkb").onclick=()=>{renderBk(D.backups||[]);$("bkd").showModal()};$("bkdx").onclick=()=>$("bkd").close();
+$("bknow").onclick=async()=>{if(D.demo){toast({tipo:"novo",titulo:"Exemplo",deputado:"Backups",texto:"No computador instalado, o backup vai para a pasta Backups."});return}
+ $("bknow").disabled=true;try{const r=await (await fetch("api/backup-agora",{method:"POST"})).json();if(!r.ok)throw new Error(r.erro);D.backups=r.backups;renderBk(r.backups);bkSub();toast({tipo:"novo",titulo:"Backup feito",deputado:"Backups",texto:r.nome})}
+ catch(x){toast({tipo:"andou",titulo:"Não foi possível fazer o backup",deputado:"Backups",texto:x.message||""})}finally{$("bknow").disabled=false}};
+$("bkl").addEventListener("click",async e=>{const a=e.target.closest("[data-bkd]");if(a&&D.demo){e.preventDefault();toast({tipo:"novo",titulo:"Exemplo",deputado:"Backups",texto:"No computador instalado, baixa o arquivo do backup."});return}
+ const b=e.target.closest("[data-bkr]");if(!b)return;if(!confirm("Restaurar este backup? As configurações, tarefas e anotações voltam a como estavam nessa data. Antes, o programa guarda uma cópia do estado atual."))return;
+ if(D.demo){toast({tipo:"novo",titulo:"Exemplo",deputado:"Backups",texto:"No computador instalado, tudo volta a como estava nessa data."});return}
+ const ok=await postar("api/restaurar",{nome:b.dataset.bkr});if(ok){toast({tipo:"novo",titulo:"Backup restaurado",deputado:"Backups",texto:"A tela vai recarregar."});setTimeout(()=>location.reload(),1500)}});
 carregar();setInterval(carregar,30000);
 setTimeout(()=>{if(!D||!D.demo)return;const p=D.projetos.find(x=>x.identificacao==="PEC 5555/2023");const t=loc(new Date());
  Object.assign(p,{tramitacao:"Aprovada em 1º turno",situacao:"Aguardando 2º turno",orgao:"PLEN",data:t,mudou_em:t});

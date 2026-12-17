@@ -2,7 +2,7 @@
 
 ## ⬇️ Baixar o programa
 
-Escolha o seu computador. Os links sempre baixam a versão mais nova. Versão atual: **2.10.0**
+Escolha o seu computador. Os links sempre baixam a versão mais nova. Versão atual: **2.11.0**
 
 | | Computador | Download | Como instalar |
 |---|---|---|---|
@@ -34,6 +34,10 @@ Painel para Windows e Mac que acompanha o deputado federal **Baleia Rossi** e a 
 - **frases dos discursos** prontas para as redes, **card para Instagram** e **temas da semana** com setas;
 - termômetro que **aprende** com o que a equipe comenta e ignora;
 - **modo apresentação** para reuniões e **senha** opcional no painel;
+- **alerta de crise** (notícia negativa citando os dois, avisa até no horário de silêncio) e **nota de resposta** pronta;
+- **clipping diário em PDF** às 7h e **agenda para o calendário** (.ics: Google Agenda, Outlook, celular);
+- **requerimentos, indicações e pedidos de informação**, **votos por tema** e **quem mais aparece** nas notícias da base;
+- **arquivo de notícias de 90 dias** com busca, **metas da semana** da equipe e **backup automático** diário com restauração;
 - tema claro, escuro ou automático;
 - atualização automática a cada 5 minutos.
 
