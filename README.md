@@ -2,7 +2,7 @@
 
 ## ⬇️ Baixar o programa
 
-Escolha o seu computador. Os links sempre baixam a versão mais nova. Versão atual: **2.9.0**
+Escolha o seu computador. Os links sempre baixam a versão mais nova. Versão atual: **2.10.0**
 
 | | Computador | Download | Como instalar |
 |---|---|---|---|
@@ -27,7 +27,13 @@ Painel para Windows e Mac que acompanha o deputado federal **Baleia Rossi** e a 
 - **comparativo** de presença, alinhamento com o partido e projetos apresentados × médias do partido, do estado e da Câmara;
 - notícias das **cidades da base eleitoral**, **texto pronto** para comentar e **divisão das pautas** na equipe;
 - **relatório do mês em PDF**, gerado sozinho no dia 1º;
-- **emendas parlamentares** (Portal da Transparência, com chave gratuita);
+- **emendas parlamentares** (Portal da Transparência, com chave gratuita), com **mapa** das cidades atendidas;
+- **painel do dia** (o que mudou desde a última visita), **tarefas do gabinete** com prazo e **anotações** nos projetos;
+- **contatos** do relator e do presidente da comissão, e aviso de projeto **parado há mais de 90 dias**;
+- **datas importantes** (nacionais, campanhas do mês e datas da base) com aviso 3 dias antes;
+- **frases dos discursos** prontas para as redes, **card para Instagram** e **temas da semana** com setas;
+- termômetro que **aprende** com o que a equipe comenta e ignora;
+- **modo apresentação** para reuniões e **senha** opcional no painel;
 - tema claro, escuro ou automático;
 - atualização automática a cada 5 minutos.
 

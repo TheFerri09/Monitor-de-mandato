@@ -1,11 +1,11 @@
 {
- "versao": "2.9.0",
- "data": "2026-12-16",
- "notas": "Relatorias em pauta e reuniões das comissões de cada um (na Agenda); comparativo de presença, alinhamento com o partido e projetos apresentados; notícias das cidades da base eleitoral; botão Texto pronto em cada notícia; divisão das pautas na equipe (Quem comenta?); relatório do mês em PDF, gerado sozinho no dia 1º; emendas parlamentares do Portal da Transparência (precisa da chave gratuita em Configurações).",
+ "versao": "2.10.0",
+ "data": "2026-12-17",
+ "notas": "Painel do dia, tarefas do gabinete, anotações nos projetos, contatos do relator e do presidente da comissão, datas importantes, frases dos discursos, card para Instagram, termômetro que aprende, temas da semana, aviso de projeto parado, mapa das emendas, senha no painel e modo apresentação.",
  "url": "https://raw.githubusercontent.com/TheFerri09/Monitor-de-mandato/main/versoes/Termometro-Windows.exe",
- "sha256": "da780618029148a9a25d0bdd42d7370a44ee0a10fd23d6fe22f410d1f3207d4f",
+ "sha256": "5f9b19a453c112fdb4da25bebb41d06dbf540c0fed6512d69815d484dd6288a3",
  "mac": {
   "url": "https://raw.githubusercontent.com/TheFerri09/Monitor-de-mandato/main/versoes/Termometro-Mac.zip",
-  "sha256": "93522295273354a4527fce9f90d44b23b3224251e92f6c03cfcdba22576c3ad4"
+  "sha256": "cddcadaf23de87d2a882a1359405d3f1fdf6466825723bba7385ba71bbe2b300"
  }
 }
